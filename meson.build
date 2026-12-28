@@ -37,9 +37,18 @@ pkgdocdir = datadir / 'doc' / meson.project_name()
 
 subdir('po')
 
+conf = configuration_data()
+conf.set('VERSION', meson.project_version())
+
+vmcontacts_conf = configure_file(
+    input: 'src/vmcontacts.py',
+    output: 'vmcontacts.configured',
+    configuration: conf,
+)
+
 vmcontacts_exe = custom_target(
     'vmcontacts',
-    input: 'src/vmcontacts.py',
+    input: vmcontacts_conf,
     output: 'vmcontacts',
     command: [
         py,
@@ -53,14 +62,33 @@ vmcontacts_exe = custom_target(
     install_dir: bindir,
 )
 
-commons_mod = custom_target(
-    'commons',
-    input: 'src/commons.py',
-    output: 'commons.py',
-    command: ['cp', '@INPUT@', '@OUTPUT@'],
-    build_by_default: true,
-    install: true,
-    install_dir: bindir,
+pkgdatadir = datadir / meson.project_name()
+
+install_subdir(
+    'src/vmc',
+    install_dir: pkgdatadir,
+    exclude_directories: [
+        '__pycache__',
+        'protocols/__pycache__',
+        'routes/__pycache__',
+        'providers/__pycache__',
+        'ui/__pycache__',
+    ],
+)
+
+install_subdir(
+    'data/icons',
+    install_dir: pkgdatadir,
+)
+
+install_data(
+    'data/vmcontacts.desktop',
+    install_dir: datadir / 'applications',
+)
+
+install_data(
+    'data/vmcontacts.svg',
+    install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
 )
 
 install_data(
@@ -77,6 +105,8 @@ install_data(
     ],
     install_dir: pkgdocdir,
 )
+
+install_subdir('docs/screenshots', install_dir: pkgdocdir / 'docs')
 
 custom_target(
     'vmcontacts-man',
@@ -104,7 +134,9 @@ test(
     env: [
         'PYTHONPATH=' + (meson.project_source_root() / 'src'),
         'VMCONTACTS_LOCALEDIR=' + (meson.project_build_root() / 'po'),
+        'LANGUAGE=C',
     ],
+    timeout: 120,
 )
 
 run_target(

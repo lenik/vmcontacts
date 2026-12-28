@@ -4,12 +4,15 @@
 %{!?version:%global version 0.0.0}
 %{!?srcversion:%global srcversion %{version}}
 
+%global debug_package %{nil}
+
 Name:           vmcontacts
 Version:        %{version}
 Release:        1%{?dist}
-Summary:        Meson-based CLI project template with example app
+Summary:        remote machine contact manager
 
-License:        AGPL-3.0-or-later
+License:        AGPL-3.0-or-later AND MIT
+BuildArch:      noarch
 URL:            https://github.com/lenik/vmcontacts
 Packager:       Lenik <vmcontacts@bodz.net>
 Source0:        %{name}-%{srcversion}.tar.xz
@@ -21,11 +24,14 @@ BuildRequires:  gettext
 BuildRequires:  asciidoctor
 
 Requires:       python3
+Requires:       python3-wxpython4
+Requires:       openssh-clients
 
 %description
-vmcontacts is a template repository for small Python command-line utilities.
-It currently ships the vmcontacts example application and Debian packaging
-metadata, and includes Python unittest integration.
+vmcontacts organizes remote machines like contacts in groups and connects to
+them over SSH, RDP, VNC and other protocols. It supports jump hosts and
+proxies, imports machines from cloud and virtualization providers, and
+monitors their state.
 
 %prep
 %setup -q -n %{name}-%{srcversion}
@@ -46,13 +52,14 @@ meson install -C build --destdir=%{buildroot}
 
 %files
 %{_bindir}/vmcontacts
-%{_bindir}/common_lib.py
+%{_datadir}/vmcontacts/
+%{_datadir}/applications/vmcontacts.desktop
+%{_datadir}/icons/hicolor/scalable/apps/vmcontacts.svg
 %{_datadir}/bash-completion/completions/vmcontacts
 %{_mandir}/man1/vmcontacts.1*
 %{_datadir}/doc/%{name}/
 %{_datadir}/locale/*/LC_MESSAGES/vmcontacts.mo
 
 %changelog
-* Thu Aug 20 2026 Lenik <vmcontacts@bodz.net>
-- Align spec with debian/control (Meson, AGPL-3.0-or-later).
-- Version comes from `zfr version`, the same method meson.build uses.
+* Mon Dec 28 2026 Lenik <vmcontacts@bodz.net>
+- Initial package.

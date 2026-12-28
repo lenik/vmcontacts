@@ -32,11 +32,11 @@ $(MANIFEST):
 		'name: $(NAME)' \
 		'version: $(VERSION)' \
 		'origin: devel/$(NAME)' \
-		'comment: Meson-based CLI' \
+		'comment: Remote machine contact manager' \
 		'www: https://github.com/lenik/vmcontacts' \
 		'maintainer: vmcontacts@bodz.net' \
 		'prefix: /usr/local' \
-		'desc: Meson-based CLI package' \
+		'desc: Remote machine contact manager' \
 		> "$(MANIFEST)"
 
 $(ARTIFACT): stage $(MANIFEST)

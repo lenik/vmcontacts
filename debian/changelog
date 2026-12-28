@@ -1,5 +1,11 @@
 vmcontacts (0.0.1) unstable; urgency=medium
 
-  * Initial release
+  * Initial release of vmcontacts, a remote machine contact manager.
+  * Groups, icon and list views, and SSH, RDP, VNC and other endpoints.
+  * Jump host and proxy routes, state monitoring and connection logging.
+  * Import from AWS, Aliyun, Docker, Proxmox VE and OpenStack.
+  * Proxmox VE import over API or SSH, port mapping and vibe-themes support.
+  * Default passwords derived with kdp.
+  * Tabler icons, file explorer, metadata table and tag chips.
 
  -- Lenik <pub.lenik@bodz.net>  Mon, 28 Dec 2026 15:52:44 +0800

@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the vmcontacts package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: vmcontacts\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-20 09:03+0800\n"
+"POT-Creation-Date: 2026-12-28 20:31+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,58 +17,2335 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/vmcontacts.py:16
-msgid ""
-"Usage: vmcontacts [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+#: src/vmc/backup.py:77
+msgid "This is not a vmcontacts backup."
 msgstr ""
 
-#: src/vmcontacts.py:22
-msgid "repeat for more verbose loggings\n"
+#: src/vmc/backup.py:79
+msgid "This backup was made by a newer version."
 msgstr ""
 
-#: src/vmcontacts.py:24
-msgid "show less logging messages\n"
+#: src/vmc/backup.py:102
+#, python-brace-format
+msgid "Invalid JSON: {error}"
 msgstr ""
 
-#: src/vmcontacts.py:26
-msgid "display this help and exit\n"
+#: src/vmc/backup.py:141
+#, python-brace-format
+msgid "File not found: {path}"
 msgstr ""
 
-#: src/vmcontacts.py:28
-msgid "output version information and exit\n"
+#: src/vmc/backup.py:197
+#, python-brace-format
+msgid "No Remmina profiles found in {path}."
+msgstr ""
+
+#: src/vmc/kdp.py:72
+msgid "No kdp salt is known for this contact."
+msgstr ""
+
+#: src/vmc/kdp.py:75 src/vmc/protocols/__init__.py:160
+#: src/vmc/protocols/__init__.py:188 src/vmc/protocols/__init__.py:192
+#: src/vmc/protocols/__init__.py:499 src/vmc/protocols/__init__.py:503
+#: src/vmc/protocols/__init__.py:573 src/vmc/providers/gcp.py:136
+#: src/vmc/providers/docker.py:54 src/vmc/providers/__init__.py:76
+#: src/vmc/routes/__init__.py:312 src/vmc/ui/editor.py:188
+#, python-brace-format
+msgid "Client not found: {name}"
+msgstr ""
+
+#: src/vmc/kdp.py:92
+msgid "The kdp passphrase is missing from the keyring."
+msgstr ""
+
+#: src/vmc/kdp.py:106 src/vmc/providers/gcp.py:140
+#: src/vmc/providers/docker.py:58 src/vmc/providers/__init__.py:80
+#: src/vmc/sftp.py:152
+#, python-brace-format
+msgid "{name} timed out."
+msgstr ""
+
+#: src/vmc/kdp.py:115
+msgid "kdp could not derive a password."
 msgstr ""
 
 #: src/vmcontacts.py:30
 #, python-brace-format
-msgid "Report bugs to: <{email}>\n"
-msgstr ""
-
-#: src/vmcontacts.py:35
-#, python-brace-format
 msgid "Copyright (C) {year} {author}\n"
 msgstr ""
 
-#: src/vmcontacts.py:36
+#: src/vmcontacts.py:31
 msgid ""
 "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 msgstr ""
 
-#: src/vmcontacts.py:37
+#: src/vmcontacts.py:32
 msgid "This is free software: you are free to change and redistribute it.\n"
 msgstr ""
 
-#: src/vmcontacts.py:38
+#: src/vmcontacts.py:33
 msgid "This project opposes AI exploitation and AI hegemony.\n"
 msgstr ""
 
-#: src/vmcontacts.py:41
+#: src/vmcontacts.py:36
 msgid ""
 "This project rejects mindless MIT-style licensing and politically naive BSD-"
 "style licensing.\n"
 msgstr ""
 
-#: src/vmcontacts.py:45
+#: src/vmcontacts.py:40
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
+msgstr ""
+
+#: src/vmcontacts.py:55 src/vmc/ui/main.py:1086
+msgid "Manage and connect to remote machines like contacts."
+msgstr ""
+
+#: src/vmcontacts.py:56
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr ""
+
+#: src/vmcontacts.py:58
+msgid "repeat for more verbose logging"
+msgstr ""
+
+#: src/vmcontacts.py:59
+msgid "show less logging messages"
+msgstr ""
+
+#: src/vmcontacts.py:60
+msgid "output version information and exit"
+msgstr ""
+
+#: src/vmcontacts.py:61
+msgid "use this data directory"
+msgstr ""
+
+#: src/vmcontacts.py:64
+msgid "list contacts"
+msgstr ""
+
+#: src/vmcontacts.py:65 src/vmcontacts.py:74
+msgid "search query"
+msgstr ""
+
+#: src/vmcontacts.py:66 src/vmcontacts.py:75
+msgid "print JSON"
+msgstr ""
+
+#: src/vmcontacts.py:68
+msgid "connect to a contact or user@host"
+msgstr ""
+
+#: src/vmcontacts.py:70
+msgid "endpoint number"
+msgstr ""
+
+#: src/vmcontacts.py:71
+msgid "open a new terminal window"
+msgstr ""
+
+#: src/vmcontacts.py:73
+msgid "probe contact states"
+msgstr ""
+
+#: src/vmcontacts.py:77
+msgid "import contacts"
+msgstr ""
+
+#: src/vmcontacts.py:79
+msgid "source file or directory"
+msgstr ""
+
+#: src/vmcontacts.py:80
+msgid "provider account name"
+msgstr ""
+
+#: src/vmcontacts.py:81
+msgid "target group path"
+msgstr ""
+
+#: src/vmcontacts.py:82
+msgid "provider option"
+msgstr ""
+
+#: src/vmcontacts.py:83
+msgid "address preference"
+msgstr ""
+
+#: src/vmcontacts.py:84
+msgid "read the provider secret from this environment variable"
+msgstr ""
+
+#: src/vmcontacts.py:86
+msgid "export contacts to JSON"
+msgstr ""
+
+#: src/vmcontacts.py:89
+msgid "start, stop or reboot a managed machine"
+msgstr ""
+
+#: src/vmcontacts.py:93
+msgid "print a contact's stored or kdp-derived password"
+msgstr ""
+
+#: src/vmcontacts.py:207
+msgid "A file path is required."
+msgstr ""
+
+#: src/vmcontacts.py:219
+#, python-brace-format
+msgid "Unknown option {key}. Available: {keys}"
+msgstr ""
+
+#: src/vmcontacts.py:229
+#, python-brace-format
+msgid "Environment variable {name} is empty."
+msgstr ""
+
+#: src/vmcontacts.py:234 src/vmc/ui/wizard.py:207
+#, python-brace-format
+msgid "Imported {added}, updated {updated}, stale {stale}."
+msgstr ""
+
+#: src/vmcontacts.py:237 src/vmc/ui/main.py:1018
+#, python-brace-format
+msgid "Imported {n} contacts."
+msgstr ""
+
+#: src/vmcontacts.py:245 src/vmc/ui/main.py:1048
+#, python-brace-format
+msgid "Exported {n} contacts."
+msgstr ""
+
+#: src/vmcontacts.py:285
+#, python-brace-format
+msgid ""
+"vmcontacts: cannot load the graphical interface ({error}). Install python3-"
+"wxgtk4.0."
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:86
+#, python-brace-format
+msgid "Unknown protocol: {name}"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:99
+#, python-brace-format
+msgid "Invalid extra arguments: {error}"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:170
+msgid "No terminal emulator found. Set one in Settings."
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:213
+msgid "Extra arguments"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:275 src/vmc/protocols/__init__.py:475
+#: src/vmc/routes/__init__.py:66
+msgid "Identity file"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:276
+msgid "Forward agent"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:277
+msgid "Forward X11"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:278
+msgid "Remote command"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:319 src/vmc/metadata.py:54
+msgid "Domain"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:320
+msgid "Resolution"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:321 src/vmc/protocols/__init__.py:380
+#: src/vmc/protocols/__init__.py:451
+msgid "Full screen"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:322
+msgid "Ignore certificate errors"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:323
+msgid "Alternate host"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:334
+#, python-brace-format
+msgid "Invalid resolution: {value}"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:381
+msgid "View only"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:382
+msgid "Shared"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:423
+msgid "Quality"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:424
+msgid "Security types"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:439
+#, python-brace-format
+msgid "Invalid security types: {value}"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:472 src/vmc/ui/common.py:35
+msgid "Container"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:473 src/vmc/providers/docker.py:35
+msgid "Shell"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:474
+msgid "Container user"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:516
+msgid "URL"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:546
+#, python-brace-format
+msgid "Command ({host}, {port}, {user})"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:547
+msgid "Run in terminal"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:563
+#, python-brace-format
+msgid "Invalid command: {error}"
+msgstr ""
+
+#: src/vmc/protocols/__init__.py:565
+msgid "No command configured."
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:98 src/vmc/providers/aws.py:87
+#: src/vmc/providers/openstack.py:70 src/vmc/ui/main.py:621
+#: src/vmc/ui/views.py:32 src/vmc/metadata.py:35
+msgid "Region"
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:99 src/vmc/providers/aws.py:86
+msgid "Profile"
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:100
+msgid "Access key ID"
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:101 src/vmc/providers/gcp.py:79
+#: src/vmc/providers/wireguard.py:162 src/vmc/providers/aws.py:88
+#: src/vmc/providers/openstack.py:71 src/vmc/providers/proxmox.py:170
+#: src/vmc/ui/editor.py:389 src/vmc/ui/main.py:667
+msgid "Default user"
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:103
+msgid "Access key secret"
+msgstr ""
+
+#: src/vmc/providers/aliyun.py:116
+msgid "The access key secret is missing."
+msgstr ""
+
+#: src/vmc/providers/gcp.py:73 src/vmc/ui/editor.py:24 src/vmc/metadata.py:47
+msgid "Project"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:74
+msgid "Zone"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:75
+msgid "Service account key file"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:76
+msgid "Proxy"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:77
+msgid "SSH host for gcloud"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:78
+msgid "Add a TigerVNC connection through SSH"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:94
+msgid "google-auth is required when using a service account key file."
+msgstr ""
+
+#: src/vmc/providers/gcp.py:149 src/vmc/providers/__init__.py:92
+#: src/vmc/providers/proxmox.py:223 src/vmc/providers/proxmox.py:376
+#, python-brace-format
+msgid "Unexpected output from {name}."
+msgstr ""
+
+#: src/vmc/providers/gcp.py:162
+msgid "No project is configured."
+msgstr ""
+
+#: src/vmc/providers/gcp.py:177 src/vmc/providers/proxmox.py:288
+#: src/vmc/ui/main.py:632
+#, python-brace-format
+msgid "via {route}"
+msgstr ""
+
+#: src/vmc/providers/gcp.py:205
+msgid "No zone is known for this instance."
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:156
+msgid "Interfaces"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:157
+msgid "Networks"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:158
+msgid "Hosts file"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:159
+msgid "Exclude hosts"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:160
+msgid "Include unnamed peers"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:161
+msgid "Add connections for every alias"
+msgstr ""
+
+#: src/vmc/providers/wireguard.py:193
+msgid "No WireGuard interfaces were found."
+msgstr ""
+
+#: src/vmc/providers/aws.py:141
+msgid "No region is configured."
+msgstr ""
+
+#: src/vmc/providers/docker.py:31
+msgid "Docker host contact"
+msgstr ""
+
+#: src/vmc/providers/docker.py:32
+msgid "Include images"
+msgstr ""
+
+#: src/vmc/providers/docker.py:33
+msgid "Include stopped containers"
+msgstr ""
+
+#: src/vmc/providers/docker.py:34 src/vmc/providers/proxmox.py:165
+msgid "Use sudo"
+msgstr ""
+
+#: src/vmc/providers/docker.py:45
+msgid "The Docker host contact no longer exists."
+msgstr ""
+
+#: src/vmc/providers/docker.py:126
+msgid "Images cannot be powered on or off."
+msgstr ""
+
+#: src/vmc/providers/__init__.py:120
+msgid "This provider does not support power control."
+msgstr ""
+
+#: src/vmc/providers/__init__.py:132
+#, python-brace-format
+msgid "Unknown provider: {name}"
+msgstr ""
+
+#: src/vmc/providers/openstack.py:69
+msgid "Cloud name"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:160
+msgid "API URL"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:161
+msgid "API token ID"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:162
+msgid "Verify TLS certificate"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:163
+msgid "CA certificate file"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:164
+msgid "SSH host contact"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:166
+msgid "Connect to guests through the SSH host"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:167
+msgid "Connect through host port mapping (22xxx SSH, 23xxx RDP)"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:168
+msgid "Port mapping host"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:169
+msgid "Add a TigerVNC connection for each guest"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:172
+msgid "API token secret"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:187
+msgid "The SSH host contact no longer exists."
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:231
+#, python-brace-format
+msgid "Cannot load the CA certificate: {error}"
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:241
+msgid "The Proxmox API URL must use https."
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:244
+msgid "A Proxmox API token ID and secret are required."
+msgstr ""
+
+#: src/vmc/providers/proxmox.py:438
+msgid "Console"
+msgstr ""
+
+#: src/vmc/routes/__init__.py:38
+#, python-brace-format
+msgid "Unknown route type: {name}"
+msgstr ""
+
+#: src/vmc/routes/__init__.py:46 src/vmc/routes/__init__.py:86
+msgid "The proxy closed the connection."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:89
+msgid "Invalid proxy response."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:93
+#, python-brace-format
+msgid "HTTP proxy refused the connection: {status}"
+msgstr ""
+
+#: src/vmc/routes/__init__.py:107 src/vmc/routes/__init__.py:115
+msgid "SOCKS5 proxy rejected the authentication methods."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:113
+msgid "SOCKS5 authentication failed."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:128
+#, python-brace-format
+msgid "SOCKS5 proxy could not connect (code {code})."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:362 src/vmc/routes/__init__.py:390
+msgid "SSH tunnel timed out."
+msgstr ""
+
+#: src/vmc/routes/__init__.py:366 src/vmc/routes/__init__.py:369
+#: src/vmc/routes/__init__.py:386
+#, python-brace-format
+msgid "SSH tunnel failed: {error}"
+msgstr ""
+
+#: src/vmc/sessions.py:82
+msgid "The route for this endpoint no longer exists."
+msgstr ""
+
+#: src/vmc/sessions.py:118
+#, python-brace-format
+msgid "{name} has no endpoints."
+msgstr ""
+
+#: src/vmc/sessions.py:120
+msgid "No such endpoint."
+msgstr ""
+
+#: src/vmc/sessions.py:138
+msgid "A port is required to use a route."
+msgstr ""
+
+#: src/vmc/sessions.py:182
+#, python-brace-format
+msgid "Cannot start {name}: {error}"
+msgstr ""
+
+#: src/vmc/sessions.py:235
+#, python-brace-format
+msgid "{name} has no SSH endpoint."
+msgstr ""
+
+#: src/vmc/sessions.py:266 src/vmc/sessions.py:334
+msgid "SSH command timed out."
+msgstr ""
+
+#: src/vmc/sessions.py:272 src/vmc/ui/explorer.py:533
+msgid "Host key verification failed."
+msgstr ""
+
+#: src/vmc/sessions.py:309
+msgid "The contact for this forward no longer exists."
+msgstr ""
+
+#: src/vmc/sessions.py:311 src/vmc/sessions.py:353
+#, python-brace-format
+msgid "Invalid port forward: {value}"
+msgstr ""
+
+#: src/vmc/store.py:201
+#, python-brace-format
+msgid "No contact named {name}."
+msgstr ""
+
+#: src/vmc/store.py:203
+#, python-brace-format
+msgid "Several contacts match {name}; use the id."
+msgstr ""
+
+#: src/vmc/store.py:241
+msgid "A group cannot be moved inside itself."
+msgstr ""
+
+#: src/vmc/store.py:403
+#, python-brace-format
+msgid "Unsupported image type: {ext}"
+msgstr ""
+
+#: src/vmc/store.py:406
+msgid "The image is too large."
+msgstr ""
+
+#: src/vmc/ui/common.py:24 src/vmc/ui/main.py:307 src/vmc/ui/main.py:661
+msgid "Online"
+msgstr ""
+
+#: src/vmc/ui/common.py:25 src/vmc/ui/main.py:308
+msgid "Offline"
+msgstr ""
+
+#: src/vmc/ui/common.py:26
+msgid "Stopped"
+msgstr ""
+
+#: src/vmc/ui/common.py:27
+msgid "Unknown"
+msgstr ""
+
+#: src/vmc/ui/common.py:28
+msgid "Connected"
+msgstr ""
+
+#: src/vmc/ui/common.py:36 src/vmc/metadata.py:74
+msgid "Other"
+msgstr ""
+
+#: src/vmc/ui/common.py:38
+msgid "Web console"
+msgstr ""
+
+#: src/vmc/ui/common.py:38
+msgid "Custom command"
+msgstr ""
+
+#: src/vmc/ui/common.py:39
+msgid "SSH jump"
+msgstr ""
+
+#: src/vmc/ui/common.py:39
+msgid "HTTP proxy"
+msgstr ""
+
+#: src/vmc/ui/common.py:39
+msgid "SOCKS5 proxy"
+msgstr ""
+
+#: src/vmc/ui/common.py:279
+msgid "This computer"
+msgstr ""
+
+#: src/vmc/ui/common.py:318
+msgid "Clear"
+msgstr ""
+
+#: src/vmc/ui/common.py:327
+msgid "None"
+msgstr ""
+
+#: src/vmc/ui/common.py:329
+#, python-brace-format
+msgid "Derived by kdp ({salt})"
+msgstr ""
+
+#: src/vmc/ui/common.py:331
+msgid "Stored in keyring"
+msgstr ""
+
+#: src/vmc/ui/common.py:376
+msgid "(No group)"
+msgstr ""
+
+#: src/vmc/ui/common.py:380 src/vmc/ui/editor.py:49 src/vmc/ui/editor.py:168
+#: src/vmc/ui/editor.py:394 src/vmc/ui/editor.py:397
+msgid "Inherit from group"
+msgstr ""
+
+#: src/vmc/ui/common.py:380
+msgid "(None)"
+msgstr ""
+
+#: src/vmc/ui/common.py:382 src/vmc/ui/main.py:672
+msgid "Direct connection"
+msgstr ""
+
+#: src/vmc/ui/editor.py:22 src/vmc/ui/explorer.py:42
+msgid "Folder"
+msgstr ""
+
+#: src/vmc/ui/editor.py:22
+msgid "Site"
+msgstr ""
+
+#: src/vmc/ui/editor.py:22
+msgid "Data center"
+msgstr ""
+
+#: src/vmc/ui/editor.py:22 src/vmc/metadata.py:49
+msgid "Rack"
+msgstr ""
+
+#: src/vmc/ui/editor.py:23
+msgid "Cluster"
+msgstr ""
+
+#: src/vmc/ui/editor.py:23
+msgid "Cloud"
+msgstr ""
+
+#: src/vmc/ui/editor.py:23
+msgid "Network"
+msgstr ""
+
+#: src/vmc/ui/editor.py:23 src/vmc/metadata.py:46
+msgid "Environment"
+msgstr ""
+
+#: src/vmc/ui/editor.py:24
+msgid "Team"
+msgstr ""
+
+#: src/vmc/ui/editor.py:24
+msgid "Service"
+msgstr ""
+
+#: src/vmc/ui/editor.py:26 src/vmc/ui/editor.py:370
+msgid "Default"
+msgstr ""
+
+#: src/vmc/ui/editor.py:26 src/vmc/ui/editor.py:218 src/vmc/ui/editor.py:365
+#: src/vmc/ui/editor.py:515 src/vmc/ui/editor.py:648 src/vmc/ui/tools.py:87
+#: src/vmc/ui/views.py:28 src/vmc/ui/wizard.py:35 src/vmc/ui/wizard.py:103
+#: src/vmc/ui/explorer.py:356 src/vmc/ui/explorer.py:938
+msgid "Name"
+msgstr ""
+
+#: src/vmc/ui/editor.py:26 src/vmc/ui/views.py:29 src/vmc/ui/wizard.py:103
+msgid "State"
+msgstr ""
+
+#: src/vmc/ui/editor.py:26 src/vmc/ui/editor.py:219 src/vmc/ui/main.py:610
+#: src/vmc/ui/views.py:33 src/vmc/ui/wizard.py:103
+msgid "OS"
+msgstr ""
+
+#: src/vmc/ui/editor.py:27 src/vmc/ui/main.py:625 src/vmc/ui/views.py:37
+msgid "Last used"
+msgstr ""
+
+#: src/vmc/ui/editor.py:27 src/vmc/ui/views.py:36
+msgid "Latency"
+msgstr ""
+
+#: src/vmc/ui/editor.py:49 src/vmc/ui/editor.py:228 src/vmc/ui/editor.py:229
+#: src/vmc/ui/main.py:623
+msgid "On"
+msgstr ""
+
+#: src/vmc/ui/editor.py:49 src/vmc/ui/editor.py:228 src/vmc/ui/editor.py:230
+#: src/vmc/ui/main.py:623
+msgid "Off"
+msgstr ""
+
+#: src/vmc/ui/editor.py:54 src/vmc/ui/editor.py:117
+msgid "Choose an icon"
+msgstr ""
+
+#: src/vmc/ui/editor.py:65 src/vmc/ui/editor.py:102 src/vmc/ui/wizard.py:18
+#: src/vmc/ui/wizard.py:22
+msgid "Automatic"
+msgstr ""
+
+#: src/vmc/ui/editor.py:94
+msgid "Choose..."
+msgstr ""
+
+#: src/vmc/ui/editor.py:95
+msgid "Browse..."
+msgstr ""
+
+#: src/vmc/ui/editor.py:106
+msgid "Custom image"
+msgstr ""
+
+#: src/vmc/ui/editor.py:116
+msgid "Images"
+msgstr ""
+
+#: src/vmc/ui/editor.py:158 src/vmc/ui/tools.py:87 src/vmc/ui/views.py:30
+msgid "Endpoint"
+msgstr ""
+
+#: src/vmc/ui/editor.py:163 src/vmc/ui/wizard.py:47 src/vmc/ui/wizard.py:95
+msgid "Protocol"
+msgstr ""
+
+#: src/vmc/ui/editor.py:164
+msgid "Label"
+msgstr ""
+
+#: src/vmc/ui/editor.py:165 src/vmc/ui/editor.py:476
+msgid "Host"
+msgstr ""
+
+#: src/vmc/ui/editor.py:166 src/vmc/ui/editor.py:477
+msgid "Port"
+msgstr ""
+
+#: src/vmc/ui/editor.py:167 src/vmc/ui/editor.py:478
+msgid "User"
+msgstr ""
+
+#: src/vmc/ui/editor.py:169 src/vmc/ui/editor.py:479
+msgid "Password"
+msgstr ""
+
+#: src/vmc/ui/editor.py:170 src/vmc/ui/editor.py:510 src/vmc/ui/tools.py:88
+msgid "Route"
+msgstr ""
+
+#: src/vmc/ui/editor.py:208 src/vmc/ui/editor.py:651
+msgid "Contact"
+msgstr ""
+
+#: src/vmc/ui/editor.py:220
+msgid "Icon"
+msgstr ""
+
+#: src/vmc/ui/editor.py:222 src/vmc/ui/editor.py:354 src/vmc/ui/main.py:612
+#: src/vmc/ui/views.py:34 src/vmc/ui/explorer.py:320
+msgid "Group"
+msgstr ""
+
+#: src/vmc/ui/editor.py:223 src/vmc/ui/editor.py:374 src/vmc/ui/main.py:328
+#: src/vmc/ui/views.py:35
+msgid "Tags"
+msgstr ""
+
+#: src/vmc/ui/editor.py:224 src/vmc/ui/editor.py:375
+msgid "Description"
+msgstr ""
+
+#: src/vmc/ui/editor.py:226 src/vmc/ui/main.py:618 src/vmc/ui/views.py:31
+#: src/vmc/metadata.py:39
+msgid "Public IP"
+msgstr ""
+
+#: src/vmc/ui/editor.py:227
+msgid "Detected automatically"
+msgstr ""
+
+#: src/vmc/ui/editor.py:228
+#, python-brace-format
+msgid "Automatic ({state})"
+msgstr ""
+
+#: src/vmc/ui/editor.py:229 src/vmc/ui/main.py:623
+msgid "Prefer IP address"
+msgstr ""
+
+#: src/vmc/ui/editor.py:231 src/vmc/ui/editor.py:398 src/vmc/ui/settings.py:21
+msgid "Monitoring"
+msgstr ""
+
+#: src/vmc/ui/editor.py:233
+msgid "Favorite"
+msgstr ""
+
+#: src/vmc/ui/editor.py:235
+msgid "Template"
+msgstr ""
+
+#: src/vmc/ui/editor.py:243 src/vmc/ui/editor.py:380 src/vmc/ui/settings.py:14
+msgid "General"
+msgstr ""
+
+#: src/vmc/ui/editor.py:250 src/vmc/ui/editor.py:521 src/vmc/ui/editor.py:578
+#: src/vmc/ui/widgets.py:296
+msgid "Add"
+msgstr ""
+
+#: src/vmc/ui/editor.py:250 src/vmc/ui/editor.py:521 src/vmc/ui/editor.py:578
+#: src/vmc/ui/main.py:144 src/vmc/ui/main.py:600 src/vmc/ui/main.py:808
+msgid "Edit"
+msgstr ""
+
+#: src/vmc/ui/editor.py:251 src/vmc/ui/editor.py:522 src/vmc/ui/editor.py:579
+#: src/vmc/ui/widgets.py:297
+msgid "Remove"
+msgstr ""
+
+#: src/vmc/ui/editor.py:251
+msgid "Make primary"
+msgstr ""
+
+#: src/vmc/ui/editor.py:255
+msgid "Endpoints"
+msgstr ""
+
+#: src/vmc/ui/editor.py:263 src/vmc/ui/editor.py:412
+msgid "Metadata"
+msgstr ""
+
+#: src/vmc/ui/editor.py:316
+msgid "An endpoint host is required."
+msgstr ""
+
+#: src/vmc/ui/editor.py:322 src/vmc/ui/editor.py:423
+msgid "A name is required."
+msgstr ""
+
+#: src/vmc/ui/editor.py:330
+#, python-brace-format
+msgid "Invalid IP address: {value}"
+msgstr ""
+
+#: src/vmc/ui/editor.py:354 src/vmc/ui/main.py:650
+msgid "Smart group"
+msgstr ""
+
+#: src/vmc/ui/editor.py:366
+msgid "Kind"
+msgstr ""
+
+#: src/vmc/ui/editor.py:368
+msgid "Parent"
+msgstr ""
+
+#: src/vmc/ui/editor.py:369
+msgid "(Top level)"
+msgstr ""
+
+#: src/vmc/ui/editor.py:373
+msgid "Color"
+msgstr ""
+
+#: src/vmc/ui/editor.py:385 src/vmc/ui/editor.py:403 src/vmc/ui/main.py:664
+msgid "Query"
+msgstr ""
+
+#: src/vmc/ui/editor.py:390
+msgid "Default password"
+msgstr ""
+
+#: src/vmc/ui/editor.py:391 src/vmc/ui/main.py:669
+msgid "Default identity file"
+msgstr ""
+
+#: src/vmc/ui/editor.py:392 src/vmc/ui/main.py:672
+msgid "Default route"
+msgstr ""
+
+#: src/vmc/ui/editor.py:393 src/vmc/ui/main.py:674
+msgid "Default protocol"
+msgstr ""
+
+#: src/vmc/ui/editor.py:396 src/vmc/ui/main.py:677
+msgid "Default OS"
+msgstr ""
+
+#: src/vmc/ui/editor.py:399
+msgid "Sort contacts by"
+msgstr ""
+
+#: src/vmc/ui/editor.py:403
+msgid "Defaults"
+msgstr ""
+
+#: src/vmc/ui/editor.py:433
+msgid "A query is required."
+msgstr ""
+
+#: src/vmc/ui/editor.py:471
+msgid "Route hop"
+msgstr ""
+
+#: src/vmc/ui/editor.py:475 src/vmc/ui/editor.py:652 src/vmc/metadata.py:16
+#: src/vmc/ui/explorer.py:315 src/vmc/ui/explorer.py:356
+msgid "Type"
+msgstr ""
+
+#: src/vmc/ui/editor.py:517
+msgid "Hops are traversed from top to bottom."
+msgstr ""
+
+#: src/vmc/ui/editor.py:522 src/vmc/ui/explorer.py:398
+msgid "Up"
+msgstr ""
+
+#: src/vmc/ui/editor.py:523
+msgid "Down"
+msgstr ""
+
+#: src/vmc/ui/editor.py:565
+msgid "Add at least one hop."
+msgstr ""
+
+#: src/vmc/ui/editor.py:582 src/vmc/ui/tools.py:96 src/vmc/ui/tools.py:134
+#: src/vmc/ui/explorer.py:323 src/vmc/ui/explorer.py:338
+msgid "Close"
+msgstr ""
+
+#: src/vmc/ui/editor.py:612
+#, python-brace-format
+msgid "Remove {name}?"
+msgstr ""
+
+#: src/vmc/ui/editor.py:619
+msgid "Routes"
+msgstr ""
+
+#: src/vmc/ui/editor.py:644
+msgid "Port forward"
+msgstr ""
+
+#: src/vmc/ui/editor.py:652
+msgid "Local (-L)"
+msgstr ""
+
+#: src/vmc/ui/editor.py:652
+msgid "Remote (-R)"
+msgstr ""
+
+#: src/vmc/ui/editor.py:653
+msgid "Dynamic (-D)"
+msgstr ""
+
+#: src/vmc/ui/editor.py:654
+msgid "Specification"
+msgstr ""
+
+#: src/vmc/ui/editor.py:666
+msgid "Choose a contact with an SSH endpoint."
+msgstr ""
+
+#: src/vmc/ui/editor.py:674
+msgid "Port forwards"
+msgstr ""
+
+#: src/vmc/ui/editor.py:674 src/vmc/ui/main.py:26
+msgid "Start"
+msgstr ""
+
+#: src/vmc/ui/main.py:26
+msgid "Stop"
+msgstr ""
+
+#: src/vmc/ui/main.py:26
+msgid "Reboot"
+msgstr ""
+
+#: src/vmc/ui/main.py:48
+msgid "Show vmcontacts"
+msgstr ""
+
+#: src/vmc/ui/main.py:49 src/vmc/ui/main.py:137
+msgid "Quit"
+msgstr ""
+
+#: src/vmc/ui/main.py:125 src/vmc/ui/main.py:398 src/vmc/ui/main.py:654
+#: src/vmc/ui/main.py:778
+msgid "New contact"
+msgstr ""
+
+#: src/vmc/ui/main.py:126 src/vmc/ui/main.py:872
+msgid "New contact from template..."
+msgstr ""
+
+#: src/vmc/ui/main.py:127 src/vmc/ui/main.py:409
+msgid "New group"
+msgstr ""
+
+#: src/vmc/ui/main.py:128 src/vmc/ui/main.py:400 src/vmc/ui/main.py:410
+msgid "New smart group"
+msgstr ""
+
+#: src/vmc/ui/main.py:130
+msgid "Import from provider..."
+msgstr ""
+
+#: src/vmc/ui/main.py:131 src/vmc/ui/main.py:1021
+msgid "Import SSH config..."
+msgstr ""
+
+#: src/vmc/ui/main.py:132 src/vmc/ui/main.py:1027
+msgid "Import Remmina profiles..."
+msgstr ""
+
+#: src/vmc/ui/main.py:133 src/vmc/ui/main.py:1033
+msgid "Import backup..."
+msgstr ""
+
+#: src/vmc/ui/main.py:134 src/vmc/ui/main.py:1040
+msgid "Export backup..."
+msgstr ""
+
+#: src/vmc/ui/main.py:136
+msgid "Settings..."
+msgstr ""
+
+#: src/vmc/ui/main.py:138
+msgid "&File"
+msgstr ""
+
+#: src/vmc/ui/main.py:141 src/vmc/ui/main.py:182
+msgid "Connect"
+msgstr ""
+
+#: src/vmc/ui/main.py:142
+msgid "Quick connect..."
+msgstr ""
+
+#: src/vmc/ui/main.py:143 src/vmc/ui/main.py:597 src/vmc/ui/main.py:599
+#: src/vmc/ui/main.py:791
+msgid "Browse files"
+msgstr ""
+
+#: src/vmc/ui/main.py:145 src/vmc/ui/main.py:602 src/vmc/ui/main.py:809
+msgid "Clone"
+msgstr ""
+
+#: src/vmc/ui/main.py:146 src/vmc/ui/main.py:810
+msgid "Save as template"
+msgstr ""
+
+#: src/vmc/ui/main.py:147 src/vmc/ui/main.py:601 src/vmc/ui/main.py:812
+msgid "Toggle favorite"
+msgstr ""
+
+#: src/vmc/ui/main.py:148 src/vmc/ui/main.py:562 src/vmc/ui/main.py:813
+#: src/vmc/ui/main.py:924
+msgid "Move to group..."
+msgstr ""
+
+#: src/vmc/ui/main.py:149 src/vmc/ui/main.py:563 src/vmc/ui/main.py:814
+#: src/vmc/ui/main.py:934
+msgid "Add tags..."
+msgstr ""
+
+#: src/vmc/ui/main.py:150 src/vmc/ui/main.py:815 src/vmc/ui/main.py:934
+msgid "Remove tags..."
+msgstr ""
+
+#: src/vmc/ui/main.py:151 src/vmc/ui/main.py:564 src/vmc/ui/main.py:816
+msgid "Refresh state"
+msgstr ""
+
+#: src/vmc/ui/main.py:152 src/vmc/ui/main.py:608 src/vmc/ui/main.py:818
+#: src/vmc/ui/explorer.py:411 src/vmc/ui/explorer.py:815
+msgid "Delete"
+msgstr ""
+
+#: src/vmc/ui/main.py:153
+msgid "&Contact"
+msgstr ""
+
+#: src/vmc/ui/main.py:156 src/vmc/ui/main.py:192
+msgid "Icon view"
+msgstr ""
+
+#: src/vmc/ui/main.py:157 src/vmc/ui/main.py:192 src/vmc/ui/explorer.py:413
+msgid "List view"
+msgstr ""
+
+#: src/vmc/ui/main.py:158
+msgid "Find"
+msgstr ""
+
+#: src/vmc/ui/main.py:160
+msgid "Theme..."
+msgstr ""
+
+#: src/vmc/ui/main.py:161
+msgid "&View"
+msgstr ""
+
+#: src/vmc/ui/main.py:164
+msgid "Routes..."
+msgstr ""
+
+#: src/vmc/ui/main.py:165
+msgid "Provider accounts..."
+msgstr ""
+
+#: src/vmc/ui/main.py:166 src/vmc/ui/main.py:794
+msgid "Port forwards..."
+msgstr ""
+
+#: src/vmc/ui/main.py:168
+msgid "Active sessions..."
+msgstr ""
+
+#: src/vmc/ui/main.py:169 src/vmc/ui/main.py:607 src/vmc/ui/main.py:811
+msgid "Connection log..."
+msgstr ""
+
+#: src/vmc/ui/main.py:170
+msgid "&Tools"
+msgstr ""
+
+#: src/vmc/ui/main.py:173
+msgid "About"
+msgstr ""
+
+#: src/vmc/ui/main.py:174
+msgid "&Help"
+msgstr ""
+
+#: src/vmc/ui/main.py:181
+msgid "New"
+msgstr ""
+
+#: src/vmc/ui/main.py:183
+msgid "Files"
+msgstr ""
+
+#: src/vmc/ui/main.py:184 src/vmc/ui/wizard.py:116 src/vmc/ui/wizard.py:234
+msgid "Import"
+msgstr ""
+
+#: src/vmc/ui/main.py:185 src/vmc/ui/tools.py:23
+msgid "Quick connect"
+msgstr ""
+
+#: src/vmc/ui/main.py:186 src/vmc/ui/explorer.py:400 src/vmc/ui/explorer.py:827
+msgid "Refresh"
+msgstr ""
+
+#: src/vmc/ui/main.py:200
+msgid "Search, e.g. tag:prod state:down"
+msgstr ""
+
+#: src/vmc/ui/main.py:203 src/vmc/ui/settings.py:53
+msgid "Settings"
+msgstr ""
+
+#: src/vmc/ui/main.py:265
+msgid "No contacts match the search."
+msgstr ""
+
+#: src/vmc/ui/main.py:266
+msgid "No contacts here. Press Ctrl+N to add one or Ctrl+I to import."
+msgstr ""
+
+#: src/vmc/ui/main.py:302
+msgid "Library"
+msgstr ""
+
+#: src/vmc/ui/main.py:304
+msgid "All contacts"
+msgstr ""
+
+#: src/vmc/ui/main.py:305
+msgid "Favorites"
+msgstr ""
+
+#: src/vmc/ui/main.py:306
+msgid "Recent"
+msgstr ""
+
+#: src/vmc/ui/main.py:309
+msgid "Templates"
+msgstr ""
+
+#: src/vmc/ui/main.py:311
+msgid "Groups"
+msgstr ""
+
+#: src/vmc/ui/main.py:399 src/vmc/ui/main.py:655
+msgid "New subgroup"
+msgstr ""
+
+#: src/vmc/ui/main.py:403 src/vmc/ui/main.py:656
+msgid "Edit group"
+msgstr ""
+
+#: src/vmc/ui/main.py:404
+msgid "Move up"
+msgstr ""
+
+#: src/vmc/ui/main.py:405
+msgid "Move down"
+msgstr ""
+
+#: src/vmc/ui/main.py:407
+msgid "Delete group"
+msgstr ""
+
+#: src/vmc/ui/main.py:488
+#, python-brace-format
+msgid "{shown} shown, {total} total, {on} online, {off} offline"
+msgstr ""
+
+#: src/vmc/ui/main.py:490
+#, python-brace-format
+msgid "{n} active sessions"
+msgstr ""
+
+#: src/vmc/ui/main.py:509
+#, python-brace-format
+msgid "{name} exited with status {status}"
+msgstr ""
+
+#: src/vmc/ui/main.py:516
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: src/vmc/ui/main.py:530
+msgid "Stale"
+msgstr ""
+
+#: src/vmc/ui/main.py:535
+#, python-brace-format
+msgid "Uptime over 24 hours: {pct:.1f}%"
+msgstr ""
+
+#: src/vmc/ui/main.py:536
+msgid "No history yet"
+msgstr ""
+
+#: src/vmc/ui/main.py:551
+#, python-brace-format
+msgid "{n} selected"
+msgstr ""
+
+#: src/vmc/ui/main.py:561 src/vmc/ui/main.py:803
+msgid "Connect all"
+msgstr ""
+
+#: src/vmc/ui/main.py:579 src/vmc/ui/main.py:782
+msgid "Create from template"
+msgstr ""
+
+#: src/vmc/ui/main.py:587 src/vmc/ui/main.py:787
+#, python-brace-format
+msgid "Connect with {name}"
+msgstr ""
+
+#: src/vmc/ui/main.py:591 src/vmc/ui/main.py:789
+msgid "Connect with SSH as root (sudo)"
+msgstr ""
+
+#: src/vmc/ui/main.py:598 src/vmc/ui/main.py:793
+msgid "Browse files as root"
+msgstr ""
+
+#: src/vmc/ui/main.py:604 src/vmc/ui/main.py:805
+msgid "Copy password"
+msgstr ""
+
+#: src/vmc/ui/main.py:615 src/vmc/ui/wizard.py:32
+msgid "Provider"
+msgstr ""
+
+#: src/vmc/ui/main.py:641 src/vmc/ui/widgets.py:321
+#, python-brace-format
+msgid "{value} (from group)"
+msgstr ""
+
+#: src/vmc/ui/main.py:659
+msgid "Path"
+msgstr ""
+
+#: src/vmc/ui/main.py:660
+msgid "Contacts"
+msgstr ""
+
+#: src/vmc/ui/main.py:662
+msgid "Subgroups"
+msgstr ""
+
+#: src/vmc/ui/main.py:750
+#, python-brace-format
+msgid "Open {n} connections?"
+msgstr ""
+
+#: src/vmc/ui/main.py:801
+msgid "Power"
+msgstr ""
+
+#: src/vmc/ui/main.py:829
+#, python-brace-format
+msgid "Password for {name} copied"
+msgstr ""
+
+#: src/vmc/ui/main.py:857
+#, python-brace-format
+msgid "{name} copy"
+msgstr ""
+
+#: src/vmc/ui/main.py:870
+msgid "There are no templates yet."
+msgstr ""
+
+#: src/vmc/ui/main.py:872
+msgid "Choose a template"
+msgstr ""
+
+#: src/vmc/ui/main.py:893
+msgid "The provider account for this image no longer exists."
+msgstr ""
+
+#: src/vmc/ui/main.py:895
+msgid "Container name"
+msgstr ""
+
+#: src/vmc/ui/main.py:895
+msgid "Start container"
+msgstr ""
+
+#: src/vmc/ui/main.py:924
+msgid "Move to"
+msgstr ""
+
+#: src/vmc/ui/main.py:945
+#, python-brace-format
+msgid "Delete {n} contacts?"
+msgstr ""
+
+#: src/vmc/ui/main.py:951
+#, python-brace-format
+msgid "{action} {name}?"
+msgstr ""
+
+#: src/vmc/ui/main.py:954
+#, python-brace-format
+msgid "{action} requested for {name}"
+msgstr ""
+
+#: src/vmc/ui/main.py:990
+#, python-brace-format
+msgid "Delete group {name}? Its contacts move to the parent group."
+msgstr ""
+
+#: src/vmc/ui/main.py:1071
+msgid "No vibe-themes found. Install the vibe-themes-gtk package."
+msgstr ""
+
+#: src/vmc/ui/main.py:1103
+msgid "vmcontacts: no display available. Use --help for command-line usage."
+msgstr ""
+
+#: src/vmc/ui/settings.py:15
+msgid "Terminal command"
+msgstr ""
+
+#: src/vmc/ui/settings.py:16
+msgid "Show tray icon"
+msgstr ""
+
+#: src/vmc/ui/settings.py:17
+msgid "Reuse SSH connections"
+msgstr ""
+
+#: src/vmc/ui/settings.py:18
+msgid "Detect regions with GeoIP"
+msgstr ""
+
+#: src/vmc/ui/settings.py:19
+msgid "Use online GeoIP lookup"
+msgstr ""
+
+#: src/vmc/ui/settings.py:22
+msgid "Enable monitoring"
+msgstr ""
+
+#: src/vmc/ui/settings.py:23
+msgid "Probe method"
+msgstr ""
+
+#: src/vmc/ui/settings.py:24
+msgid "Visible interval (s)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:25
+msgid "Hidden interval (s)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:26
+msgid "Maximum backoff (s)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:27
+msgid "Probe timeout (s)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:28
+msgid "Concurrent probes"
+msgstr ""
+
+#: src/vmc/ui/settings.py:29
+msgid "Concurrent probes per route"
+msgstr ""
+
+#: src/vmc/ui/settings.py:30
+msgid "Provider interval (s)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:31
+msgid "Notify on state changes"
+msgstr ""
+
+#: src/vmc/ui/settings.py:32
+msgid "History retention (days)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:34
+msgid "Passwords"
+msgstr ""
+
+#: src/vmc/ui/settings.py:35
+msgid "Derive default passwords with kdp"
+msgstr ""
+
+#: src/vmc/ui/settings.py:36
+msgid "kdp command"
+msgstr ""
+
+#: src/vmc/ui/settings.py:37
+msgid "kdp user"
+msgstr ""
+
+#: src/vmc/ui/settings.py:38
+msgid "kdp passphrase"
+msgstr ""
+
+#: src/vmc/ui/settings.py:39
+msgid "kdp master password"
+msgstr ""
+
+#: src/vmc/ui/settings.py:40
+msgid "kdp profile"
+msgstr ""
+
+#: src/vmc/ui/settings.py:41
+msgid "Login user for derived passwords"
+msgstr ""
+
+#: src/vmc/ui/settings.py:43
+msgid "Logging"
+msgstr ""
+
+#: src/vmc/ui/settings.py:44
+msgid "Log connections"
+msgstr ""
+
+#: src/vmc/ui/settings.py:45
+msgid "Log retention (days)"
+msgstr ""
+
+#: src/vmc/ui/settings.py:46
+msgid "Maximum log entries"
+msgstr ""
+
+#: src/vmc/ui/settings.py:77
+msgid "Automatic, or e.g. kitty"
+msgstr ""
+
+#: src/vmc/ui/settings.py:95
+msgid "Clients"
+msgstr ""
+
+#: src/vmc/ui/theme.py:17
+msgid "Persona"
+msgstr ""
+
+#: src/vmc/ui/theme.py:17
+msgid "Vibe"
+msgstr ""
+
+#: src/vmc/ui/theme.py:17
+msgid "Festival"
+msgstr ""
+
+#: src/vmc/ui/theme.py:17
+msgid "Country"
+msgstr ""
+
+#: src/vmc/ui/theme.py:172
+msgid "Dark"
+msgstr ""
+
+#: src/vmc/ui/theme.py:172
+msgid "Light"
+msgstr ""
+
+#: src/vmc/ui/theme.py:179
+msgid "Theme"
+msgstr ""
+
+#: src/vmc/ui/theme.py:186
+msgid "Filter themes"
+msgstr ""
+
+#: src/vmc/ui/theme.py:205
+msgid "System default"
+msgstr ""
+
+#: src/vmc/ui/tools.py:29
+msgid "Contact name or user@host:port"
+msgstr ""
+
+#: src/vmc/ui/tools.py:54
+#, python-brace-format
+msgid "Connect to {target}"
+msgstr ""
+
+#: src/vmc/ui/tools.py:79
+msgid "Connection log"
+msgstr ""
+
+#: src/vmc/ui/tools.py:87
+msgid "Started"
+msgstr ""
+
+#: src/vmc/ui/tools.py:88
+msgid "Duration"
+msgstr ""
+
+#: src/vmc/ui/tools.py:88
+msgid "Exit status"
+msgstr ""
+
+#: src/vmc/ui/tools.py:92
+msgid "Clear log"
+msgstr ""
+
+#: src/vmc/ui/tools.py:109
+msgid "Direct"
+msgstr ""
+
+#: src/vmc/ui/tools.py:110
+msgid "Active"
+msgstr ""
+
+#: src/vmc/ui/tools.py:116
+msgid "Clear the whole connection log?"
+msgstr ""
+
+#: src/vmc/ui/tools.py:123
+msgid "Active sessions"
+msgstr ""
+
+#: src/vmc/ui/tools.py:130
+msgid "Disconnect"
+msgstr ""
+
+#: src/vmc/ui/tools.py:159
+msgid "forward"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:18 src/vmc/ui/wizard.py:104
+msgid "Public"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:18 src/vmc/ui/wizard.py:104
+msgid "Private"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:27
+msgid "Provider account"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:40
+msgid "Secret"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:45 src/vmc/ui/wizard.py:95
+msgid "Target group"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:46 src/vmc/ui/wizard.py:95
+msgid "Address"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:48
+msgid "Automatic sync"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:84
+#, python-brace-format
+msgid "Import from {name}"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:104
+msgid "Imported"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:107 src/vmc/ui/wizard.py:129
+msgid "Discovering machines..."
+msgstr ""
+
+#: src/vmc/ui/wizard.py:110
+msgid "Select all"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:111
+msgid "Select none"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:112
+msgid "Reload"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:115
+msgid "Cancel"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:147 src/vmc/metadata.py:172
+msgid "Yes"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:150
+#, python-brace-format
+msgid "Found {n} machines."
+msgstr ""
+
+#: src/vmc/ui/wizard.py:163
+msgid "Provider accounts"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:164
+msgid "Import..."
+msgstr ""
+
+#: src/vmc/ui/wizard.py:164
+msgid "Sync"
+msgstr ""
+
+#: src/vmc/ui/wizard.py:231
+msgid "New provider account..."
+msgstr ""
+
+#: src/vmc/ui/wizard.py:234
+msgid "Choose a provider account"
+msgstr ""
+
+#: src/vmc/validate.py:30 src/vmc/validate.py:84
+#, python-brace-format
+msgid "Invalid host: {value}"
+msgstr ""
+
+#: src/vmc/validate.py:36
+#, python-brace-format
+msgid "Invalid user name: {value}"
+msgstr ""
+
+#: src/vmc/validate.py:44 src/vmc/validate.py:46
+#, python-brace-format
+msgid "Invalid port: {value}"
+msgstr ""
+
+#: src/vmc/validate.py:53
+#, python-brace-format
+msgid "Invalid name: {value}"
+msgstr ""
+
+#: src/vmc/validate.py:61
+#, python-brace-format
+msgid "Invalid URL: {value}"
+msgstr ""
+
+#: src/vmc/vault.py:31
+msgid "The keyring module is not installed."
+msgstr ""
+
+#: src/vmc/vault.py:56
+#, python-brace-format
+msgid "Cannot store secret in the keyring: {error}"
+msgstr ""
+
+#: src/vmc/vault.py:71
+#, python-brace-format
+msgid "Cannot read secret from the keyring: {error}"
+msgstr ""
+
+#: src/vmc/metadata.py:14
+msgid "VM ID"
+msgstr ""
+
+#: src/vmc/metadata.py:15
+msgid "Node"
+msgstr ""
+
+#: src/vmc/metadata.py:17
+msgid "CPU cores"
+msgstr ""
+
+#: src/vmc/metadata.py:18
+msgid "Memory"
+msgstr ""
+
+#: src/vmc/metadata.py:19
+msgid "Disk"
+msgstr ""
+
+#: src/vmc/metadata.py:20
+msgid "Guest OS"
+msgstr ""
+
+#: src/vmc/metadata.py:21
+msgid "MAC address"
+msgstr ""
+
+#: src/vmc/metadata.py:22
+msgid "Network bridge"
+msgstr ""
+
+#: src/vmc/metadata.py:23
+msgid "Uptime"
+msgstr ""
+
+#: src/vmc/metadata.py:24
+msgid "kdp salt"
+msgstr ""
+
+#: src/vmc/metadata.py:25
+msgid "Container ID"
+msgstr ""
+
+#: src/vmc/metadata.py:26 src/vmc/ui/explorer.py:30
+msgid "Image"
+msgstr ""
+
+#: src/vmc/metadata.py:27
+msgid "Image ID"
+msgstr ""
+
+#: src/vmc/metadata.py:28
+msgid "Ports"
+msgstr ""
+
+#: src/vmc/metadata.py:29
+msgid "Status"
+msgstr ""
+
+#: src/vmc/metadata.py:30 src/vmc/ui/explorer.py:316 src/vmc/ui/explorer.py:356
+msgid "Size"
+msgstr ""
+
+#: src/vmc/metadata.py:31
+msgid "Instance ID"
+msgstr ""
+
+#: src/vmc/metadata.py:32
+msgid "Instance type"
+msgstr ""
+
+#: src/vmc/metadata.py:33
+msgid "Server ID"
+msgstr ""
+
+#: src/vmc/metadata.py:34
+msgid "Flavor"
+msgstr ""
+
+#: src/vmc/metadata.py:36
+msgid "Availability zone"
+msgstr ""
+
+#: src/vmc/metadata.py:37
+msgid "VPC"
+msgstr ""
+
+#: src/vmc/metadata.py:38
+msgid "Private IP"
+msgstr ""
+
+#: src/vmc/metadata.py:40
+msgid "Public IPs"
+msgstr ""
+
+#: src/vmc/metadata.py:41
+msgid "Instance name"
+msgstr ""
+
+#: src/vmc/metadata.py:42
+msgid "Network interfaces"
+msgstr ""
+
+#: src/vmc/metadata.py:43
+msgid "chaddr profile"
+msgstr ""
+
+#: src/vmc/metadata.py:44 src/vmc/ui/explorer.py:319 src/vmc/ui/explorer.py:357
+msgid "Owner"
+msgstr ""
+
+#: src/vmc/metadata.py:45 src/vmc/ui/explorer.py:314
+msgid "Location"
+msgstr ""
+
+#: src/vmc/metadata.py:48
+msgid "Role"
+msgstr ""
+
+#: src/vmc/metadata.py:50
+msgid "Serial number"
+msgstr ""
+
+#: src/vmc/metadata.py:51
+msgid "Vendor"
+msgstr ""
+
+#: src/vmc/metadata.py:52
+msgid "Model"
+msgstr ""
+
+#: src/vmc/metadata.py:53
+msgid "Hostname"
+msgstr ""
+
+#: src/vmc/metadata.py:55
+msgid "Created"
+msgstr ""
+
+#: src/vmc/metadata.py:56
+msgid "Expires"
+msgstr ""
+
+#: src/vmc/metadata.py:71
+msgid "Virtual machine (QEMU/KVM)"
+msgstr ""
+
+#: src/vmc/metadata.py:71
+msgid "LXC container"
+msgstr ""
+
+#: src/vmc/metadata.py:74
+msgid "Linux 2.4 kernel"
+msgstr ""
+
+#: src/vmc/metadata.py:74
+msgid "Linux 2.6+ kernel"
+msgstr ""
+
+#: src/vmc/metadata.py:79
+msgid "Unmanaged"
+msgstr ""
+
+#: src/vmc/metadata.py:121
+#, python-brace-format
+msgid "{d}d {h}h"
+msgstr ""
+
+#: src/vmc/metadata.py:123
+#, python-brace-format
+msgid "{h}h {m}m"
+msgstr ""
+
+#: src/vmc/metadata.py:124
+#, python-brace-format
+msgid "{m}m"
+msgstr ""
+
+#: src/vmc/metadata.py:155
+#, python-brace-format
+msgid "{n} cores"
+msgstr ""
+
+#: src/vmc/metadata.py:172
+msgid "No"
+msgstr ""
+
+#: src/vmc/sftp.py:172
+msgid "No sftp-server was found on the remote host."
+msgstr ""
+
+#: src/vmc/sftp.py:183
+msgid "doas requires a password. Install sudo on the remote host."
+msgstr ""
+
+#: src/vmc/sftp.py:186
+msgid "sudo is not available on the remote host."
+msgstr ""
+
+#: src/vmc/sftp.py:197
+msgid "A sudo password is required."
+msgstr ""
+
+#: src/vmc/sftp.py:204
+msgid "The sudo password was rejected."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:23
+msgid "Text"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:25
+msgid "Source code"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:27
+msgid "Configuration"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:29
+msgid "Archive"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:31
+msgid "Audio"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:32
+msgid "Video"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:33
+msgid "PDF document"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:34
+msgid "Spreadsheet"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:44
+msgid "Link"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:50
+msgid "Executable"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:51
+#, python-brace-format
+msgid "{ext} file"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:51
+msgid "File"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:79
+msgid "Edit path"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:303
+#, python-brace-format
+msgid "Properties of {name}"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:317 src/vmc/ui/explorer.py:357
+msgid "Modified"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:318 src/vmc/ui/explorer.py:357
+msgid "Permissions"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:340
+msgid "Save"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:360
+#, python-brace-format
+msgid "Files on {name} (root)"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:360
+#, python-brace-format
+msgid "Files on {name}"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:396
+msgid "Back"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:397
+msgid "Forward"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:399 src/vmc/ui/explorer.py:546
+msgid "Home"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:402 src/vmc/ui/explorer.py:822
+#: src/vmc/ui/explorer.py:947
+msgid "New folder"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:403 src/vmc/ui/explorer.py:823
+#: src/vmc/ui/explorer.py:953
+msgid "New file"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:404 src/vmc/ui/explorer.py:824
+#: src/vmc/ui/explorer.py:912
+msgid "Upload"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:405 src/vmc/ui/explorer.py:807
+msgid "Download"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:407 src/vmc/ui/explorer.py:808
+msgid "Copy"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:408 src/vmc/ui/explorer.py:809
+msgid "Cut"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:409 src/vmc/ui/explorer.py:811
+msgid "Paste"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:410 src/vmc/ui/explorer.py:814
+#: src/vmc/ui/explorer.py:968
+msgid "Rename"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:414
+msgid "Grid view"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:415
+msgid "Show hidden files"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:419
+msgid "Filter"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:500
+msgid "Working..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:530
+#, python-brace-format
+msgid ""
+"The authenticity of host {host} can't be established.\n"
+"\n"
+"Key fingerprint: {fp}\n"
+"\n"
+"Trust this host and continue?"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:540
+msgid "Connecting..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:578
+#, python-brace-format
+msgid "Loading {path}"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:669 src/vmc/ui/explorer.py:801
+msgid "Open"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:670 src/vmc/ui/explorer.py:819
+msgid "Copy path"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:772
+#, python-brace-format
+msgid "{n} of {total} selected"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:776
+#, python-brace-format
+msgid "{n} items"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:803
+msgid "Edit as text"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:804
+msgid "View as hex"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:820
+msgid "Properties"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:825 src/vmc/ui/explorer.py:917
+msgid "Upload folder"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:846
+msgid "The file is too large to open here."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:852
+#, python-brace-format
+msgid "Downloading {name}"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:864
+msgid "This is not a UTF-8 text file."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:874
+msgid "Saving..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:896
+msgid "Download to"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:901 src/vmc/ui/explorer.py:926
+#, python-brace-format
+msgid "Overwrite {n} existing items?"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:909
+msgid "Download finished."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:909
+msgid "Downloading..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:935
+msgid "Uploading..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:942
+#, python-brace-format
+msgid "Invalid name: {name}"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:957 src/vmc/ui/explorer.py:1007
+#, python-brace-format
+msgid "{name} already exists."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:975
+#, python-brace-format
+msgid "Delete {n} items on the remote host?"
+msgstr ""
+
+#: src/vmc/ui/explorer.py:983
+msgid "Deleting..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:1001
+msgid "Cannot paste a folder into itself."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:1034
+msgid "Moving..."
+msgstr ""
+
+#: src/vmc/ui/explorer.py:1034
+msgid "Copying..."
+msgstr ""
+
+#: src/vmc/ui/widgets.py:106
+msgid "Inherited from group"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:127
+msgid "Add tag"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:129
+msgid "Choose an existing tag"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:258 src/vmc/ui/widgets.py:390
+msgid "Property"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:258 src/vmc/ui/widgets.py:391
+msgid "Value"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:258
+msgid "Decoded"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:259
+msgid "Key"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:375
+msgid "A metadata property name is missing."
+msgstr ""
+
+#: src/vmc/ui/widgets.py:378
+#, python-brace-format
+msgid "Duplicate metadata property: {name}"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:440
+msgid "Copy value"
+msgstr ""
+
+#: src/vmc/ui/widgets.py:442
+msgid "Copy raw value"
 msgstr ""

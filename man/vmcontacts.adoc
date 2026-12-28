@@ -9,31 +9,65 @@ v{project-version}, {project-year}
 
 == Name
 
-vmcontacts - concatenate files to standard output
+vmcontacts - manage and connect to remote machines like contacts
 
 == Synopsis
 
-*vmcontacts* [_OPTION_]... [_FILE_]...
+*vmcontacts* [_OPTION_]... [_COMMAND_ [_ARGS_]...]
 
 == Description
 
-Copy each _FILE_ to standard output in order.
-If _FILE_ is a single dash (*-*), read standard input at that position.
-If no _FILE_ is given, read standard input once.
+*vmcontacts* keeps remote machines as contacts organized in groups. Without a
+_COMMAND_ it opens the graphical interface. Each contact can have several
+endpoints (SSH, RDP, VNC, TigerVNC, SPICE, Docker exec, web console or a custom
+command) and can be reached through SSH jump hosts or HTTP and SOCKS5 proxies.
 
-*vmcontacts* is similar in spirit to *cat*(1): it writes the concatenation of
-inputs to standard output.
+== Commands
+
+*list* [_QUERY_]::
+  List contacts matching _QUERY_. Use *--json* for JSON output.
+
+*connect* _TARGET_::
+  Connect to a contact by name or id, or to a raw _user@host:port_ target.
+  *-e*, *--endpoint* _N_ selects an endpoint and *--window* opens a new
+  terminal window.
+
+*status* [_QUERY_]::
+  Probe the state of matching contacts and print the result.
+
+*import* _SOURCE_ [_PATH_]::
+  Import contacts from *aws*, *aliyun*, *gcp*, *docker*, *proxmox*, *openstack*,
+  *wireguard*, *ssh-config*, *remmina* or *json*. Provider options are given with
+  *-o* _KEY_=_VALUE_, the target group with *-g* _GROUP_, and the address
+  preference with *--address*. *--secret-env* _VAR_ reads the provider secret
+  from an environment variable.
+
+*export* _PATH_::
+  Write a JSON backup. Stored passwords are not exported.
+
+*power* _TARGET_ *start*|*stop*|*reboot*::
+  Control the power state of a provider-managed machine.
+
+*password* _TARGET_::
+  Print the stored password of a contact, or the default password derived
+  with *kdp* from its Proxmox VM ID or Docker image name.
+
+== Search queries
+
+Plain words search names, hosts, tags and metadata. Filters include
+*tag:*, *state:*, *os:*, *proto:*, *group:*, *host:*, *ip:*, *region:*, *country:*, *user:*, *provider:*,
+*is:* and *meta.*_KEY_*:*. Prefix a term with *-* to exclude it.
 
 == Options
 
 *-v, --verbose*::
-  Print each file name (or ``standard input`` for *-*) to standard error
-  before copying that input.
-  Repeat for more verbose logging.
+  Increase logging. Repeat for debug output.
 
 *-q, --quiet*::
-  Suppress messages that would be printed by *--verbose*.
-  If both *--verbose* and *--quiet* are given, *--quiet* wins.
+  Show fewer log messages.
+
+*--home* _DIR_::
+  Use _DIR_ as the data directory.
 
 *-h, --help*::
   Print a usage summary and exit successfully.
@@ -41,13 +75,18 @@ inputs to standard output.
 *--version*::
   Print version and license information and exit successfully.
 
+== Files
+
+_$XDG_DATA_HOME/vmcontacts/_::
+  Database and custom icons. Defaults to _~/.local/share/vmcontacts/_.
+
 == Exit status
 
 *0*::
   Success.
 
 *1*::
-  An error occurred (invalid options, unreadable file, or I/O error).
+  An error occurred.
 
 == Author
 

@@ -1,5 +1,5 @@
 Source: vmcontacts
-Section: utils
+Section: net
 Priority: optional
 Maintainer: Lenik <vmcontacts@bodz.net>
 Build-Depends: debhelper-compat (= 13), meson, ninja-build, python3, gettext, asciidoctor
@@ -8,11 +8,16 @@ Homepage: https://github.com/lenik/vmcontacts
 Rules-Requires-Root: no
 
 Package: vmcontacts
-Architecture: any
+Architecture: all
 Depends: 
     python3, 
+    python3-wxgtk4.0,
+    openssh-client,
     ${misc:Depends}
-Description: Meson-based CLI project template with example app
- vmcontacts is a template repository for small Python command-line utilities.
- It currently ships the vmcontacts example application and Debian packaging
- metadata, and includes Python unittest integration.
+Recommends: python3-keyring, freerdp3-x11 | freerdp2-x11 | rdesktop, tigervnc-viewer
+Suggests: vibe-themes-gtk, python3-boto3, python3-openstackclient, virt-viewer
+Description: remote machine contact manager
+ vmcontacts organizes remote machines like contacts in groups and connects to
+ them over SSH, RDP, VNC and other protocols. It supports jump hosts and
+ proxies, imports machines from cloud and virtualization providers, and
+ monitors their state.

@@ -3,11 +3,11 @@
 pkgname=vmcontacts
 pkgver=0.0.0
 pkgrel=1
-pkgdesc="Meson-based CLI template"
+pkgdesc="Remote machine contact manager"
 arch=('any')
 url="https://github.com/lenik/vmcontacts"
-license=('AGPL-3.0-or-later')
-depends=('bash')
+license=('AGPL-3.0-or-later' 'MIT')
+depends=('python' 'python-wxpython' 'openssh')
 makedepends=('meson' 'ninja' 'asciidoctor')
 source=()
 sha256sums=()

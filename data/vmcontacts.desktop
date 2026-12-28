@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=vmcontacts
+GenericName=Remote Machine Manager
+GenericName[zh_CN]=远程主机管理
+Comment=Manage and connect to remote machines like contacts
+Comment[zh_CN]=像管理联系人一样管理和连接远程主机
+Exec=vmcontacts
+Icon=vmcontacts
+Terminal=false
+Categories=Network;RemoteAccess;
