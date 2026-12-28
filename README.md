@@ -111,6 +111,12 @@ Contacts are stored in `~/.local/share/vmcontacts/`. Passwords are kept in the
 system keyring. Remote sessions use the installed clients such as `ssh`,
 `xfreerdp`, `rdesktop`, `vncviewer` and `remote-viewer`.
 
+## Mobile
+
+iOS and Android share a Go core in `mobile/core` that serves a localhost JSON
+API and an xterm.js SSH terminal. The Flutter UI lives in `mobile/app`. See
+`mobile/README.md`.
+
 ## Build and test
 
 ```bash

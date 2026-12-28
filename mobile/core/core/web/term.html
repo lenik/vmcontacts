@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>vmcontacts</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 13px/1.3 sans-serif; }
+  #term { position: absolute; inset: 0; }
+  #status { position: absolute; left: 8px; bottom: 8px; z-index: 2; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="term"></div>
+<div id="status">connecting…</div>
+<script src="vendor/xterm.js"></script>
+<script src="vendor/xterm-addon-fit.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id") || "";
+  const term = new Terminal({
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fontSize: 13,
+    theme: { background: "#111111", foreground: "#e8e8e8", cursor: "#7ec8ff" },
+    convertEol: true
+  });
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open(document.getElementById("term"));
+  fit.fit();
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const ws = new WebSocket(proto + "//" + location.host + "/term?id=" + encodeURIComponent(id)
+    + "&cols=" + term.cols + "&rows=" + term.rows);
+  const status = document.getElementById("status");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = function () {
+    status.textContent = "";
+    term.focus();
+    ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+  };
+  ws.onmessage = function (ev) {
+    if (typeof ev.data === "string") term.write(ev.data);
+    else term.write(new Uint8Array(ev.data));
+  };
+  ws.onclose = function () { status.textContent = "disconnected"; };
+  ws.onerror = function () { status.textContent = "error"; };
+  term.onData(function (d) { if (ws.readyState === 1) ws.send(JSON.stringify({ type: "input", data: d })); });
+  term.onResize(function (s) {
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: "resize", cols: s.cols, rows: s.rows }));
+  });
+  addEventListener("resize", function () { fit.fit(); });
+})();
+</script>
+</body>
+</html>
