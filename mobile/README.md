@@ -32,18 +32,24 @@ SSH terminals upgrade `/term?id=` to a WebSocket and render `/web/term.html`
 with xterm.js. RDP, VNC and the web console return `rdp://`, `vnc://` or
 `https://` for the OS to open.
 
-`Start(dir)` / `Stop()` in package `core` are the gomobile entry points.
+`Start(dir)` / `Stop()` / `Origin()` in package `vmc` (`core/bind`) are the
+gomobile entry points.
 
 ## Flutter
 
-`app/` is the iOS/Android UI. It starts the Go listener and talks JSON to it.
-Build needs a current Flutter SDK (the copy under `/opt/android/flutter` is too
-old) and, for a native core, the Android NDK or Xcode:
+`app/` is the iOS/Android UI. It starts the Go listener through a platform
+channel and talks JSON to it. Use a current Flutter SDK (3.50 or later; the
+copy under `/opt/android/flutter` is too old).
 
 ```bash
-cd app
-flutter pub get
-flutter run
+make bind          # needs the Android NDK; writes app/android/app/libs/vmc.aar
+cd app && flutter pub get && flutter run
+# or
+make apk
 ```
 
-iOS IPAs still have to be signed on a Mac.
+iOS IPAs still have to be signed on a Mac, after:
+
+```bash
+cd core && gomobile bind -target=ios -o ../app/ios/Frameworks/Vmc.xcframework ./bind
+```
