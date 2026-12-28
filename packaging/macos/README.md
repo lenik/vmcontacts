@@ -6,7 +6,10 @@ Native Darwin host:
 make -C packaging/macos
 ```
 
-writes `packaging/macos/out/<pkg>-<ver>.pkg` via `pkgbuild`.
+bundles `vmcontacts.app` with PyInstaller and writes
+`packaging/macos/out/<pkg>-<ver>.pkg` via `pkgbuild`. The package installs the
+app in `/Applications` and the `vmcontacts` command in `/usr/local/bin`.
+`make -C packaging/macos dmg` writes a disk image instead.
 
 On non-macOS hosts, use **gh-makerelease** with:
 

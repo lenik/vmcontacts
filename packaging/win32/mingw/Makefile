@@ -13,6 +13,7 @@ BUILD   := $(CURDIR)/build
 CROSS   := $(CURDIR)/meson-cross.ini
 ARTIFACT := $(OUTDIR)/$(NAME)_mingw-$(VERSION).exe
 MINGW_CC := $(shell command -v x86_64-w64-mingw32-gcc 2>/dev/null)
+CC_WIN ?= x86_64-w64-mingw32
 
 .PHONY: all local stage exe clean
 
@@ -36,26 +37,22 @@ stage:
 	fi
 	meson compile -C "$(BUILD)"
 	DESTDIR="$(STAGE)" meson install -C "$(BUILD)"
+	cp "$(BUILD)/vmcontacts" "$(STAGE)/share/$(NAME)/vmcontacts.py"
+	rm -f "$(STAGE)/bin/$(NAME)"
+	mkdir -p "$(STAGE)/bin"
+	$(CC_WIN)-windres launcher.rc -O coff -o "$(BUILD)/launcher.res"
+	$(CC_WIN)-gcc -O2 -municode -mwindows launcher.c "$(BUILD)/launcher.res" -o "$(STAGE)/bin/$(NAME).exe"
+	$(CC_WIN)-gcc -O2 -municode -DVMC_CLI launcher.c "$(BUILD)/launcher.res" -o "$(STAGE)/bin/$(NAME)-cli.exe"
+	cp "$(SRCDIR)/packaging/desktop/requirements.txt" "$(STAGE)/share/$(NAME)/"
 
 $(ARTIFACT): stage
 	mkdir -p "$(OUTDIR)"
-	@set -e; \
-	exes=$$(find "$(STAGE)" -type f -name '*.exe' | sort); \
-	n=$$(printf '%s\n' "$$exes" | sed '/^$$/d' | wc -l); \
-	if [ "$$n" -eq 1 ]; then \
-		cp "$$exes" "$(ARTIFACT)"; \
-	elif [ -n "$$exes" ] && [ -f "$(STAGE)/bin/$(NAME).exe" ]; then \
-		cp "$(STAGE)/bin/$(NAME).exe" "$(ARTIFACT)"; \
-	elif command -v 7z >/dev/null 2>&1; then \
-		rm -f "$(ARTIFACT)"; \
-		( cd "$(STAGE)" && 7z a -sfx "$(ARTIFACT)" . ); \
-	elif command -v zip >/dev/null 2>&1; then \
-		rm -f "$(ARTIFACT)"; \
-		( cd "$(STAGE)" && zip -r -9 "$(ARTIFACT)" . ); \
-		echo "mingw: packed stage as zip-format $(ARTIFACT)" >&2; \
+		@set -e; \
+	rm -f "$(ARTIFACT)"; \
+	if command -v 7z >/dev/null 2>&1; then \
+		( cd "$(STAGE)" && 7z a -bd -sfx "$(ARTIFACT)" . >/dev/null ); \
 	else \
-		echo "mingw: no .exe in stage and no 7z/zip to pack" >&2; \
-		exit 1; \
+		( cd "$(STAGE)" && zip -qr -9 "$(ARTIFACT)" . ); \
 	fi
 	@echo "$(ARTIFACT)"
 

@@ -72,21 +72,7 @@ $mingwReady = (Test-Path $MingwStage) -and (@(Get-ChildItem -Path $MingwStage -R
 if ($mingwReady) {
     Copy-Item -Path (Join-Path $MingwStage "*") -Destination $Stage -Recurse -Force
 } else {
-    $build = Join-Path $Here "build"
-    if (Test-Path $build) { Remove-Item -Recurse -Force $build }
-    Push-Location $SrcDir
-    try {
-        & meson setup $build --prefix=/ --buildtype=release
-        if ($LASTEXITCODE -ne 0) { throw "meson setup failed" }
-        & meson compile -C $build
-        if ($LASTEXITCODE -ne 0) { throw "meson compile failed" }
-        $env:DESTDIR = $Stage
-        & meson install -C $build
-        if ($LASTEXITCODE -ne 0) { throw "meson install failed" }
-    } finally {
-        Pop-Location
-        Remove-Item Env:DESTDIR -ErrorAction SilentlyContinue
-    }
+    & (Join-Path $Here "..\bundle.ps1") -SrcDir $SrcDir -Stage $Stage -Version $Version
 }
 
 $iscc = Find-ISCC

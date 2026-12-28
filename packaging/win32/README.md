@@ -56,3 +56,11 @@ Inno Setup and WiX default to `powershell` when `shell` is omitted.
 
 Blank lines separate hosts (`ssh -J` hops). Only the last `build_dir` is used.
 See `build-host.example`.
+
+### Python runtime
+
+`build.ps1` on Windows builds a self-contained `bin\vmcontacts.exe` (GUI) and
+`bin\vmcontacts-cli.exe` with PyInstaller through `bundle.ps1`. The MinGW
+cross build ships a launcher that runs `share\vmcontacts\vmcontacts.py` with
+the Python on `PATH`, or with a Python placed in `python\`. Install its
+dependencies with `pip install wxPython keyring`.

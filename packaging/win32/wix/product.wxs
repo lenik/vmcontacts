@@ -17,12 +17,19 @@
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">
         <Directory Id="INSTALLDIR" Name="$(var.PkgName)">
-          <Directory Id="BINDIR" Name="bin" />
+          
         </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenu" Guid="6B0E8C1A-3F4D-4E2B-9A7C-1D5E2F8A9B30">
+          <Shortcut Id="StartShortcut" Name="$(var.PkgName)" Target="[INSTALLDIR]bin\$(var.PkgName).exe" WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" Key="Software\$(var.PkgName)" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
       </Directory>
     </Directory>
     <Feature Id="Main" Title="$(var.PkgName)" Level="1">
       <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenu" />
     </Feature>
   </Product>
 </Wix>
