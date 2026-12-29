@@ -13,13 +13,16 @@ It is a Python desktop application built with wxPython.
 - Routes through SSH jump hosts and HTTP or SOCKS5 proxies.
 - Custom icons, descriptions and metadata.
 - Import and sync from AWS EC2, Aliyun ECS, Google Cloud, Docker, Proxmox VE and OpenStack, with power control.
+- Cloud and guest imports keep every address; the contact editor can pick the default IP.
 - Adaptive state monitoring, uptime history and notifications.
 - Optional connection log recording endpoint, route, time and exit status.
 - SFTP file explorer with a folder tree, breadcrumbs, list and grid views, and saved SSH port forwards.
 - Root access through `sudo` for SSH sessions and the file explorer.
 - Tabler icons throughout the interface.
 - JSON backup, `~/.ssh/config` import and Remmina import.
+- Cloud library on a self-hosted backend, with user login, per-user access keys, and sync for desktop, mobile and the web UI.
 - Default passwords derived on demand with `kdp`, salted by Proxmox VM ID, cloud instance ID or Docker image name.
+- Cloud imports record image names, detect the guest distribution, and show matching OS icons.
 - Direct connections to Proxmox guests through host port mapping.
 - Color themes from the installed `vibe-themes-gtk` package under View > Theme.
 
@@ -37,6 +40,7 @@ vmcontacts import proxmox -o url=https://pve:8006 -o token_id='user@pve!vmc' --s
 vmcontacts password win10
 vmcontacts import ssh-config
 vmcontacts export backup.json
+vmcontacts sync
 ```
 
 Press `Ctrl+K` in the window for quick connect.
@@ -110,6 +114,16 @@ the derived password, and *Copy password* in the contact menu copies it.
 Contacts are stored in `~/.local/share/vmcontacts/`. Passwords are kept in the
 system keyring. Remote sessions use the installed clients such as `ssh`,
 `xfreerdp`, `rdesktop`, `vncviewer` and `remote-viewer`.
+
+## Cloud
+
+`backend/` stores a library per user in SQLite. Sign in with username and
+password on the web UI or `POST /api/v1/login`, then create access keys.
+Local setup uses user `bot` and the password from
+`kdp generate -ubot -Pbot -c vmcontacts`. `web/` is the React UI
+(vibe-themes, default Light Moe Girl). Prefer HTTPS. Set the cloud URL and
+API key under Settings > Cloud, then use File > Sync with cloud or
+`vmcontacts sync`.
 
 ## Mobile
 

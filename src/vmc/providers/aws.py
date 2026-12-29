@@ -3,23 +3,32 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import types
 
 from ..i18n import N_, _
 from ..model import Option, VmcError
-from . import Machine, Provider, guess_os, local, norm_state, register, run_json
+from . import Machine, Provider, guess_os, ip_metadata, local, norm_state, register, run_json, uniq_ips
 
 
 def _public_ips(i: dict) -> list:
-    ips = [i["PublicIpAddress"]] if i.get("PublicIpAddress") else []
+    ips = [i.get("PublicIpAddress")]
     for n in i.get("NetworkInterfaces") or []:
-        found = [(n.get("Association") or {}).get("PublicIp")]
-        found += [(a.get("Association") or {}).get("PublicIp") for a in n.get("PrivateIpAddresses") or []]
-        for ip in found:
-            if ip and ip not in ips:
-                ips.append(ip)
-    return ips
+        ips.append((n.get("Association") or {}).get("PublicIp"))
+        ips += [(a.get("Association") or {}).get("PublicIp") for a in n.get("PrivateIpAddresses") or []]
+        ips += [a.get("Ipv6Address") for a in n.get("Ipv6Addresses") or []]
+    if i.get("Ipv6Address"):
+        ips.append(i.get("Ipv6Address"))
+    return uniq_ips(ips)
+
+
+def _private_ips(i: dict) -> list:
+    ips = [i.get("PrivateIpAddress")]
+    for n in i.get("NetworkInterfaces") or []:
+        ips.append(n.get("PrivateIpAddress"))
+        ips += [a.get("PrivateIpAddress") for a in n.get("PrivateIpAddresses") or []]
+    return uniq_ips(ips)
 
 
 def parse(data: dict, region: str = "") -> list:
@@ -31,30 +40,34 @@ def parse(data: dict, region: str = "") -> list:
                 continue
             tags = {t["Key"]: t.get("Value", "") for t in i.get("Tags", [])}
             iid = i["InstanceId"]
-            os_name = guess_os(i.get("PlatformDetails") or i.get("Platform"))
+            image_id = i.get("ImageId") or ""
+            image_name = i.get("ImageName") or image_id
+            os_name = guess_os(i.get("PlatformDetails"), i.get("Platform"), image_name,
+                               tags.get("Name"), image_id)
             ips = _public_ips(i)
+            privs = _private_ips(i)
             nics = [n.get("NetworkInterfaceId", "") for n in i.get("NetworkInterfaces") or []]
+            meta = {
+                "instance_id": iid,
+                "instance_type": i.get("InstanceType", ""),
+                "region": region,
+                "zone": i.get("Placement", {}).get("AvailabilityZone", ""),
+                "image": image_name,
+                "image_id": image_id,
+                "vpc": i.get("VpcId", ""),
+                "nics": ",".join(n for n in nics if n),
+            }
+            meta.update(ip_metadata(ips, privs))
             out.append(Machine(
                 external_id=iid,
                 name=tags.get("Name") or iid,
                 os=os_name,
                 state=norm_state(state),
                 public=(ips[0] if ips else "") or i.get("PublicDnsName") or "",
-                private=i.get("PrivateIpAddress", ""),
+                private=privs[0] if privs else "",
                 tags=[f"{k}={v}" if v else k for k, v in tags.items() if k != "Name" and not k.startswith("aws:")],
                 salt=iid,
-                metadata={
-                    "instance_id": iid,
-                    "instance_type": i.get("InstanceType", ""),
-                    "region": region,
-                    "zone": i.get("Placement", {}).get("AvailabilityZone", ""),
-                    "image": i.get("ImageId", ""),
-                    "vpc": i.get("VpcId", ""),
-                    "private_ip": i.get("PrivateIpAddress", ""),
-                    "public_ip": ips[0] if ips else "",
-                    "public_ips": ",".join(ips) if len(ips) > 1 else "",
-                    "nics": ",".join(n for n in nics if n),
-                },
+                metadata=meta,
             ))
     return out
 
@@ -121,16 +134,87 @@ class AWS(Provider):
             argv += ["--region", region]
         if "InstanceIds" in params:
             argv += ["--instance-ids", *params["InstanceIds"]]
+        if "ImageIds" in params:
+            argv += ["--image-ids", *params["ImageIds"]]
         return run_json(argv)
 
     def discover(self):
         ms = []
         for region in self._regions() or [""]:
-            ms += parse(self._call("describe_instances", region), region)
+            found = parse(self._call("describe_instances", region), region)
+            self._fill_images(found, region)
+            ms += found
         for m in ms:
             m.user = self.opt("user")
         local.annotate("aws", ms)
         return ms
+
+    def _image_id(self, machine) -> str:
+        meta = machine.metadata or {}
+        for key in ("image_id", "image"):
+            value = str(meta.get(key) or "")
+            if value.startswith("ami-"):
+                return value
+        return ""
+
+    def _describe_images(self, region: str, ids: list) -> dict:
+        found = {}
+        ids = [i for i in ids if i]
+        for i in range(0, len(ids), 100):
+            batch = ids[i:i + 100]
+            try:
+                data = self._call("describe_images", region, ImageIds=batch)
+            except VmcError:
+                data = {"Images": []}
+                for image_id in batch:
+                    try:
+                        one = self._call("describe_images", region, ImageIds=[image_id])
+                    except VmcError:
+                        continue
+                    data["Images"] = list(data.get("Images") or []) + list(one.get("Images") or [])
+            for img in data.get("Images") or []:
+                found[img.get("ImageId")] = img
+        return found
+
+    def _fill_images(self, machines, region: str) -> None:
+        ids = sorted({self._image_id(m) for m in machines if self._image_id(m)})
+        if not ids:
+            return
+        images = self._describe_images(region, ids)
+        copied = re.compile(
+            r"(?:Copied|SourceAmi)\s+(ami-[0-9a-f]+)(?:\s+from\s+|\s+in\s+)?([a-z0-9-]+)?", re.I)
+        for m in machines:
+            image_id = self._image_id(m)
+            if image_id:
+                m.metadata["image_id"] = image_id
+            img = images.get(image_id)
+            if not img:
+                continue
+            name = img.get("Name") or ""
+            desc = img.get("Description") or ""
+            hints = [m.os, name, desc, img.get("PlatformDetails"), img.get("Platform"), m.name]
+            src = copied.search(desc)
+            origin = {}
+            if src:
+                origin_region = src.group(2) or region
+                try:
+                    origin = self._describe_images(origin_region, [src.group(1)]).get(src.group(1)) or {}
+                except VmcError:
+                    origin = {}
+                hints.extend([origin.get("Name"), origin.get("Description"), origin.get("PlatformDetails"),
+                              origin.get("Platform")])
+                if origin.get("Name"):
+                    m.metadata["image_origin"] = origin["Name"]
+            label = name or desc or image_id
+            if m.metadata.get("image_origin") and (not name or name == image_id):
+                label = m.metadata["image_origin"]
+            m.metadata["image"] = label
+            if desc:
+                m.metadata["image_description"] = desc
+            version = origin.get("Name") or name
+            if version:
+                m.metadata["image_name"] = version
+            m.os = guess_os(*hints)
 
     def power(self, external_id, action):
         c = self.app.store.find_external(self.account.id, external_id)

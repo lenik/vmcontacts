@@ -40,7 +40,8 @@ command) and can be reached through SSH jump hosts or HTTP and SOCKS5 proxies.
   *wireguard*, *ssh-config*, *remmina* or *json*. Provider options are given with
   *-o* _KEY_=_VALUE_, the target group with *-g* _GROUP_, and the address
   preference with *--address*. *--secret-env* _VAR_ reads the provider secret
-  from an environment variable.
+  from an environment variable. Imported machines keep every discovered IP;
+  the contact editor can choose the default address.
 
 *export* _PATH_::
   Write a JSON backup. Stored passwords are not exported.
@@ -50,7 +51,11 @@ command) and can be reached through SSH jump hosts or HTTP and SOCKS5 proxies.
 
 *password* _TARGET_::
   Print the stored password of a contact, or the default password derived
-  with *kdp* from its Proxmox VM ID or Docker image name.
+  with *kdp* from its Proxmox VM ID, cloud instance ID or Docker image name.
+
+*sync*::
+  Synchronize the local library with the cloud backend configured in Settings.
+  The cloud URL should use HTTPS. Sign in on the web UI to create the API key.
 
 == Search queries
 

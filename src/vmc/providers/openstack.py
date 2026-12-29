@@ -8,7 +8,7 @@ import re
 
 from ..i18n import N_
 from ..model import Option
-from . import Machine, Provider, guess_os, norm_state, register, run_json
+from . import Machine, Provider, guess_os, ip_metadata, norm_state, register, run_json, uniq_ips
 
 
 def split_addresses(networks) -> tuple:
@@ -16,19 +16,17 @@ def split_addresses(networks) -> tuple:
         ips = [ip for v in networks.values() for ip in (v if isinstance(v, list) else [v])]
     else:
         ips = re.findall(r"\d+\.\d+\.\d+\.\d+", str(networks or ""))
-    public = private = ""
-    for ip in ips:
+    publics, privates = [], []
+    for ip in uniq_ips(ips):
         try:
             addr = ipaddress.ip_address(ip)
         except ValueError:
             continue
-        if addr.version != 4:
-            continue
-        if addr.is_private:
-            private = private or ip
+        if addr.is_private or addr.is_link_local or addr.is_loopback:
+            privates.append(ip)
         else:
-            public = public or ip
-    return public, private
+            publics.append(ip)
+    return (publics[0] if publics else ""), (privates[0] if privates else ""), publics, privates
 
 
 def _name(v) -> str:
@@ -41,11 +39,14 @@ def parse(rows: list) -> list:
     out = []
     for r in rows:
         sid = r["ID"]
-        public, private = split_addresses(r.get("Networks"))
+        public, private, publics, privates = split_addresses(r.get("Networks"))
         image = _name(r.get("Image Name") or r.get("Image"))
         tags = r.get("Tags") or []
         if isinstance(tags, str):
             tags = [t.strip() for t in tags.split(",") if t.strip()]
+        meta = {"server_id": sid, "flavor": _name(r.get("Flavor")), "image": image,
+                "zone": str(r.get("Availability Zone") or "")}
+        meta.update(ip_metadata(publics, privates))
         out.append(Machine(
             external_id=sid,
             name=r.get("Name") or sid,
@@ -54,9 +55,7 @@ def parse(rows: list) -> list:
             public=public,
             private=private,
             tags=list(tags),
-            metadata={"server_id": sid, "flavor": _name(r.get("Flavor")), "image": image,
-                      "zone": str(r.get("Availability Zone") or ""),
-                      "private_ip": private, "public_ip": public},
+            metadata=meta,
         ))
     return out
 

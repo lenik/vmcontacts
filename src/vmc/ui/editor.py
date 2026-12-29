@@ -14,7 +14,7 @@ from ..model import GROUP_KINDS, GROUP_SORTS, OS_TYPES, Contact, Endpoint, Group
 from ..sessions import check_forward
 from . import icons
 from .common import (Choice, Form, IconChoice, OptionForm, SecretField, confirm, dialog_buttons, error,
-                     group_choice, group_items, guarded, hop_label, os_choice, os_label, proto_choice,
+                     checkbox, escape_closes, group_choice, group_items, guarded, hop_label, os_choice, os_label, proto_choice,
                      proto_label, route_items)
 from .widgets import PALETTE, MetadataTable, TagInput, known_tags
 
@@ -225,14 +225,23 @@ class ContactDialog(wx.Dialog):
         form.AddGrowableRow(form.GetEffectiveRowsCount() - 1, 1)
         self.public_ip = form.text(_("Public IP"), c.public_ip)
         self.public_ip.SetHint(geoip.public_ip(c) or _("Detected automatically"))
+        self._ips = geoip.contact_ips(c)
+        self.default_ip = None
+        if len(self._ips) > 1:
+            current = ""
+            if c.primary and c.primary.host in self._ips:
+                current = c.primary.host
+            current = current or c.public_ip or self._ips[0]
+            items = [(ip, ip) for ip in self._ips]
+            self.default_ip = form.row(_("Default IP"), Choice(page, items, current))
         auto = _("Automatic ({state})").format(state=_("On") if (c.geo or {}).get("code") == "CN" else _("Off"))
         self.prefer_ip = form.row(_("Prefer IP address"), Choice(page, [(None, auto), (True, _("On")),
                                                                         (False, _("Off"))], c.prefer_ip))
         self.monitor = form.row(_("Monitoring"), Choice(page, monitor_items(), c.monitor))
         flags = wx.BoxSizer(wx.HORIZONTAL)
-        self.fav = wx.CheckBox(page, label=_("Favorite"))
+        self.fav = checkbox(page, _("Favorite"))
         self.fav.SetValue(c.favorite)
-        self.tmpl = wx.CheckBox(page, label=_("Template"))
+        self.tmpl = checkbox(page, _("Template"))
         self.tmpl.SetValue(c.template)
         flags.Add(self.fav, 0, wx.RIGHT, 16)
         flags.Add(self.tmpl)
@@ -329,6 +338,20 @@ class ContactDialog(wx.Dialog):
         if ip and not geoip.is_ip(ip):
             raise VmcError(_("Invalid IP address: {value}").format(value=ip))
         c.public_ip = ip
+        if self.default_ip is not None:
+            chosen = self.default_ip.get() or ""
+            known = set(self._ips)
+            if chosen:
+                for e in c.endpoints:
+                    if e.host in known:
+                        e.host = chosen
+                    fb = e.options.get("fallback")
+                    if isinstance(fb, dict) and fb.get("host") in known:
+                        fb["host"] = chosen
+                if geoip.is_public(chosen):
+                    c.public_ip = chosen
+                elif not c.public_ip:
+                    c.public_ip = geoip.public_ip(c)
         c.prefer_ip = self.prefer_ip.get()
         c.monitor = self.monitor.get()
         c.favorite = self.fav.GetValue()
@@ -583,6 +606,7 @@ class ManagerDialog(wx.Dialog):
         root.Add(row, 0, wx.EXPAND | wx.ALL, 10)
         self.SetSizer(root)
         self.SetEscapeId(wx.ID_CLOSE)
+        escape_closes(self)
         self.Bind(wx.EVT_BUTTON, lambda e: self.EndModal(wx.ID_CLOSE), id=wx.ID_CLOSE)
         self.items: list = []
 

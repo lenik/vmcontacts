@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from .. import geoip, plat
 from ..i18n import N_, _
 from ..model import OFFLINE, ONLINE, Option, VmcError
-from . import Machine, Provider, register, run_json
+from . import Machine, Provider, guess_os, register, run_json
 
 KINDS = ("wireguard", "amneziawg")
 ALIAS = re.compile(r"^([^.]+)\.\d+$")
@@ -31,6 +31,8 @@ class Peer:
     online: bool = False
     user: str = ""
     port: int = 22
+    os: str = ""
+    pretty: str = ""
 
 
 def _words(value: str) -> list:
@@ -113,6 +115,50 @@ def ssh_settings(host: str) -> tuple:
     except ValueError:
         port = 22
     return cfg.get("user", ""), port
+
+
+def parse_os_release(text: str) -> tuple:
+    from ..distro import from_os_release
+    return from_os_release(text)
+
+
+def probe_users(settings=None, endpoint_user: str = "") -> list:
+    """SSH users to try for a distro query: bot first, then the contact user."""
+    settings = settings or {}
+    out = []
+    bot = str(settings.get("kdp_user") or "bot").strip() or "bot"
+    out.append(bot)
+    if endpoint_user and endpoint_user not in out:
+        out.append(endpoint_user)
+    return out
+
+
+def remote_os(host: str, user: str = "", port: int = 22, users=None) -> tuple:
+    """Read uname and os-release over SSH. Empty result if the host cannot be queried."""
+    if not host or not shutil.which("ssh"):
+        return "", ""
+    tried = []
+    for cand in list(users or []) + ([user] if user else []) + [""]:
+        if cand not in tried:
+            tried.append(cand)
+    cmd = ("uname -s; "
+           "if [ -f /etc/os-release ]; then cat /etc/os-release; "
+           "elif [ -f /usr/lib/os-release ]; then cat /usr/lib/os-release; fi")
+    for cand in tried:
+        dest = f"{cand}@{host}" if cand else host
+        argv = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3",
+                "-o", "StrictHostKeyChecking=accept-new", "-o", "NumberOfPasswordPrompts=0"]
+        if port and int(port) != 22:
+            argv += ["-p", str(int(port))]
+        argv += ["--", dest, cmd]
+        try:
+            r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, timeout=8)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        text = r.stdout.decode(errors="replace")
+        if text.strip():
+            return parse_os_release(text)
+    return "", ""
 
 
 def reachable(ip: str, port: int, timeout: float = 2.0) -> bool:
@@ -229,8 +275,8 @@ class WireGuard(Provider):
         Option("networks", N_("Networks")),
         Option("hosts", N_("Hosts file"), "str", plat.hosts_file()),
         Option("exclude", N_("Exclude hosts")),
-        Option("peers", N_("Include unnamed peers"), "bool", False),
-        Option("aliases", N_("Add connections for every alias"), "bool", False),
+        Option("peers", N_("Unnamed peers"), "bool", False, hint=N_("Include unnamed peers")),
+        Option("aliases", N_("Aliases"), "bool", False, hint=N_("Add connections for every alias")),
         Option("user", N_("Default user")),
     )
 
@@ -288,16 +334,24 @@ class WireGuard(Provider):
         def probe(p: Peer) -> None:
             p.user, p.port = ssh_settings(p.name)
             p.online = reachable(p.ip, p.port)
+            if p.online:
+                settings = self.app.store.settings() if self.app else {}
+                p.os, p.pretty = remote_os(p.name, p.user, p.port, probe_users(settings, p.user))
 
         if flat:
             with ThreadPoolExecutor(max_workers=min(32, len(flat))) as pool:
                 list(pool.map(probe, flat))
 
         public = {}
+        public_all = {}
         for ip, names in hosts:
             if geoip.is_public(str(ip)):
                 for n in names:
                     public.setdefault(n, str(ip))
+                    key = ALIAS.match(n).group(1) if ALIAS.match(n) else n
+                    bucket = public_all.setdefault(key, [])
+                    if str(ip) not in bucket:
+                        bucket.append(str(ip))
         try:
             me = getpass.getuser()
         except Exception:
@@ -316,17 +370,35 @@ class WireGuard(Provider):
             best = next((p for p in pool_ if p.name == before), pool_[0])
             ifaces = list(dict.fromkeys(p.dev for p in items if p.dev))
             kinds = list(dict.fromkeys(devs.get(d, "wireguard") for d in ifaces)) or ["wireguard"]
+            probed = next((p for p in items if p.os and p.os not in ("linux", "other")), None) \
+                or next((p for p in items if p.os), None)
+            guessed = guess_os(name, best.name)
+            os_id = guessed
+            pretty = ""
+            if probed:
+                pretty = probed.pretty or ""
+                if probed.os not in ("", "linux", "other") or guessed in ("linux", "other", ""):
+                    os_id = probed.os or guessed
+            pubs = list(public_all.get(name) or [])
+            if public.get(name) and public[name] not in pubs:
+                pubs.insert(0, public[name])
+            meta = {
+                "wireguard_ip": best.ip,
+                "wireguard_aliases": ", ".join(f"{p.name}={p.ip}" for p in items),
+                "wireguard_interfaces": ", ".join(ifaces),
+                "wireguard_networks": ", ".join(dict.fromkeys(p.network for p in items)),
+                "public_ip": pubs[0] if pubs else public.get(name, ""),
+            }
+            if len(pubs) > 1:
+                meta["public_ips"] = ",".join(pubs)
+            if pretty:
+                meta["os_release"] = pretty
             m = Machine(
-                external_id=name, name=name, state=ONLINE if live else OFFLINE,
+                external_id=name, name=name, os=os_id or "linux",
+                state=ONLINE if live else OFFLINE,
                 private=best.ip, hostname=best.name, user=user_for(best), protocol="ssh",
                 tags=kinds,
-                metadata={
-                    "wireguard_ip": best.ip,
-                    "wireguard_aliases": ", ".join(f"{p.name}={p.ip}" for p in items),
-                    "wireguard_interfaces": ", ".join(ifaces),
-                    "wireguard_networks": ", ".join(dict.fromkeys(p.network for p in items)),
-                    "public_ip": public.get(name, ""),
-                },
+                metadata=meta,
             )
             if self.opt("aliases", False):
                 for p in items:

@@ -38,7 +38,8 @@ def _match(store, c: Contact, key: str, val: str, state: str) -> bool:
     if key == "state":
         return state == ALIASES.get(val, val)
     if key == "os":
-        return c.os.lower() == val
+        from .distro import family
+        return c.os.lower() == val or family(c.os) == val
     if key in ("proto", "protocol"):
         return any(e.protocol == val for e in c.endpoints)
     if key == "group":
@@ -46,8 +47,8 @@ def _match(store, c: Contact, key: str, val: str, state: str) -> bool:
     if key == "host":
         return any(val in e.host.lower() for e in c.endpoints)
     if key == "ip":
-        from .geoip import public_ip
-        return val in public_ip(c)
+        from .geoip import contact_ips, public_ip
+        return val in public_ip(c) or any(val in ip for ip in contact_ips(c))
     if key in ("region", "country"):
         from .geoip import region_text
         return val == (c.geo or {}).get("code", "").lower() or val in region_text(c).lower()

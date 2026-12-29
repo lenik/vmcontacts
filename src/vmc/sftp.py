@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass
 
 from . import plat, protocols
+from .distro import is_windows
 from .i18n import _
 from .model import VmcError
 
@@ -283,7 +284,7 @@ class SFTP:
         self.run([f"rename {quote(src)} {quote(dst)}"])
 
     def copy(self, src: str, dst: str, recursive: bool = False) -> None:
-        if self.contact.os != "windows":
+        if not is_windows(self.contact.os):
             try:
                 self.shell(["cp", "-a", "--", src, dst])
                 return
@@ -299,7 +300,7 @@ class SFTP:
         if not is_dir:
             self.run([f"rm {quote(path)}"])
             return
-        if self.contact.os != "windows" and posixpath.normpath(path) != "/":
+        if not is_windows(self.contact.os) and posixpath.normpath(path) != "/":
             try:
                 self.shell(["rm", "-rf", "--", path])
                 return

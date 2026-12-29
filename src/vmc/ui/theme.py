@@ -194,6 +194,8 @@ class ThemeDialog(wx.Dialog):
         root.Add(self.swatch, 0, wx.EXPAND | wx.ALL, 10)
         root.Add(self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL), 0, wx.EXPAND | wx.ALL, 10)
         self.SetSizer(root)
+        from .common import escape_closes
+        escape_closes(self)
         self.filter.Bind(wx.EVT_TEXT, lambda e: self._fill())
         self.list.Bind(wx.EVT_LISTBOX, lambda e: self._pick())
         self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.EndModal(wx.ID_OK))

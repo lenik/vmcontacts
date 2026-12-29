@@ -409,7 +409,12 @@ class PropertyView(wx.ListCtrl):
     def _fit(self) -> None:
         w = self.GetClientSize().width
         if w > 100:
-            first = min(140, int(w * 0.42))
+            dc = wx.ClientDC(self)
+            dc.SetFont(self.GetFont())
+            best = 120
+            for _n, label, _v, _raw in self.rows:
+                best = max(best, dc.GetTextExtent(str(label)).width + 40)
+            first = min(max(best, 160), max(220, int(w * 0.55)), max(120, w - 80))
             self.SetColumnWidth(0, first)
             self.SetColumnWidth(1, w - first - 2)
 

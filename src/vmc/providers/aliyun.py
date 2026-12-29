@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from ..i18n import N_, _
 from ..model import Option, VmcError
-from . import Machine, Provider, guess_os, local, norm_state, register, run_json
+from . import Machine, Provider, guess_os, ip_metadata, local, norm_state, register, run_json, uniq_ips
 
 
 def _q(v) -> str:
@@ -54,38 +54,64 @@ def rpc(key: str, secret: str, region: str, action: str, params: dict) -> dict:
     return data
 
 
-def _first(seq):
-    return seq[0] if seq else ""
+def _list(seq):
+    if not seq:
+        return []
+    if isinstance(seq, str):
+        return [seq] if seq else []
+    return [x for x in seq if x]
+
+
+def _public_ips(i: dict) -> list:
+    ips = _list((i.get("PublicIpAddress") or {}).get("IpAddress"))
+    ips.append((i.get("EipAddress") or {}).get("IpAddress"))
+    ips += _list((i.get("Ipv6Address") or {}).get("Ipv6Address"))
+    for nic in ((i.get("NetworkInterfaces") or {}).get("NetworkInterface") or []):
+        ips.append(((nic.get("Association") or {}).get("IpAddress")))
+        for item in ((nic.get("Ipv6Sets") or {}).get("Ipv6Set") or []):
+            ips.append(item.get("Ipv6Address") if isinstance(item, dict) else item)
+    return uniq_ips(ips)
+
+
+def _private_ips(i: dict) -> list:
+    ips = _list(((i.get("VpcAttributes") or {}).get("PrivateIpAddress") or {}).get("IpAddress"))
+    ips += _list((i.get("InnerIpAddress") or {}).get("IpAddress"))
+    for nic in ((i.get("NetworkInterfaces") or {}).get("NetworkInterface") or []):
+        ips.append(nic.get("PrimaryIpAddress") or nic.get("PrivateIpAddress"))
+        for item in ((nic.get("PrivateIpSets") or {}).get("PrivateIpSet") or []):
+            ips.append(item.get("PrivateIpAddress") if isinstance(item, dict) else item)
+    return uniq_ips(ips)
 
 
 def parse(instances: list, region: str = "") -> list:
     out = []
     for i in instances:
         iid = i["InstanceId"]
-        public = _first(i.get("PublicIpAddress", {}).get("IpAddress")) or i.get("EipAddress", {}).get("IpAddress", "")
-        private = _first(i.get("VpcAttributes", {}).get("PrivateIpAddress", {}).get("IpAddress")) or _first(
-            i.get("InnerIpAddress", {}).get("IpAddress"))
+        publics, privates = _public_ips(i), _private_ips(i)
+        public, private = (publics[0] if publics else ""), (privates[0] if privates else "")
         tags = [f"{t.get('TagKey')}={t.get('TagValue', '')}" for t in i.get("Tags", {}).get("Tag", [])
                 if not str(t.get("TagKey", "")).startswith("acs:")]
+        meta = {
+            "instance_id": iid,
+            "instance_type": i.get("InstanceType", ""),
+            "region": i.get("RegionId", region),
+            "zone": i.get("ZoneId", ""),
+            "image": i.get("ImageName") or i.get("OSNameEn") or i.get("OSName") or i.get("ImageId", ""),
+            "image_id": i.get("ImageId", ""),
+        }
+        meta.update(ip_metadata(publics, privates))
         out.append(Machine(
             external_id=iid,
             name=i.get("InstanceName") or iid,
-            os=guess_os(i.get("OSType"), i.get("OSNameEn") or i.get("OSName")),
+            os=guess_os(i.get("OSType"), i.get("OSNameEn"), i.get("OSName"),
+                        i.get("ImageName"), i.get("ImageId")),
             state=norm_state(i.get("Status", "")),
-            public=public or "",
-            private=private or "",
+            public=public,
+            private=private,
             description=i.get("Description", ""),
             tags=tags,
             salt=iid,
-            metadata={
-                "instance_id": iid,
-                "instance_type": i.get("InstanceType", ""),
-                "region": i.get("RegionId", region),
-                "zone": i.get("ZoneId", ""),
-                "image": i.get("ImageId", ""),
-                "private_ip": private or "",
-                "public_ip": public or "",
-            },
+            metadata=meta,
         ))
     return out
 
@@ -136,11 +162,31 @@ class Aliyun(Provider):
                 if not batch or len(items) >= int(data.get("TotalCount", 0)):
                     break
                 page += 1
-            ms += parse(items, region)
+            found = parse(items, region)
+            self._fill_images(found, region)
+            ms += found
         for m in ms:
             m.user = self.opt("user")
         local.annotate("aliyun", ms)
         return ms
+
+    def _fill_images(self, machines, region: str) -> None:
+        ids = sorted({m.metadata.get("image_id") for m in machines if m.metadata.get("image_id")})
+        names = {}
+        for image_id in ids:
+            try:
+                data = self._call("DescribeImages", region, ImageId=image_id)
+            except VmcError:
+                continue
+            rows = (data.get("Images") or {}).get("Image") or []
+            if rows:
+                names[image_id] = rows[0].get("ImageName") or rows[0].get("OSNameEn") or image_id
+        for m in machines:
+            name = names.get(m.metadata.get("image_id"))
+            if not name:
+                continue
+            m.metadata["image"] = name
+            m.os = guess_os(m.os, name, m.metadata.get("image"), m.name)
 
     def power(self, external_id, action):
         name = {"start": "StartInstance", "stop": "StopInstance", "reboot": "RebootInstance"}[action]

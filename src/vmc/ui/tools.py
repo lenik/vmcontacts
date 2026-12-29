@@ -14,7 +14,7 @@ from ..monitor import uptime
 from ..search import search
 from . import icons, theme
 from .editor import IconList
-from .common import STATE_COLORS, confirm, fmt_duration, fmt_time, later
+from .common import STATE_COLORS, confirm, escape_closes, fmt_duration, fmt_time, later
 from .views import endpoint_text
 
 
@@ -31,6 +31,7 @@ class QuickConnect(wx.Dialog):
         self.list = IconList(self, self._go)
         root.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.SetSizer(root)
+        escape_closes(self)
         self.text.Bind(wx.EVT_TEXT, lambda e: self._update())
         self.text.Bind(wx.EVT_TEXT_ENTER, lambda e: self._go())
         self.text.Bind(wx.EVT_KEY_DOWN, self._key)
@@ -99,6 +100,7 @@ class LogDialog(wx.Dialog):
         root.Add(row, 0, wx.EXPAND | wx.ALL, 10)
         self.SetEscapeId(wx.ID_CLOSE)
         self.SetSizer(root)
+        escape_closes(self)
         self._fill()
 
     def _fill(self) -> None:
@@ -137,6 +139,7 @@ class SessionsDialog(wx.Dialog):
         root.Add(row, 0, wx.EXPAND | wx.ALL, 10)
         self.SetEscapeId(wx.ID_CLOSE)
         self.SetSizer(root)
+        escape_closes(self)
         cb = lambda t, p: wx.CallAfter(self._fill)  # noqa: E731
         self.unsubs = [app.bus.subscribe("session.started", cb), app.bus.subscribe("session.ended", cb)]
         self.Bind(wx.EVT_WINDOW_DESTROY, self._destroyed)

@@ -1,3 +1,45 @@
+vmcontacts (0.1.0) unstable; urgency=medium
+
+  * Add a cloud contacts backend, web UI, and API-key sync for desktop
+    and mobile.
+  * Add cloud users, password login, and per-user access keys.
+  * Rebuild the web UI with React, Tailwind, and vibe-themes.
+  * Publish the cloud service on port base 1798 and prefer HTTPS.
+  * Detect cloud image names and distributions, with icons for popular OSes.
+  * Close desktop dialogs with Escape and size GTK check and spin buttons.
+  * Keep derived bot passwords aligned with the current kdp defaults.
+  * Fix the Settings monitoring checkbox layout and keep dialog check
+    labels short.
+  * Import every cloud VM IP and let the contact editor choose the default.
+  * Outline new distribution icons so wx can draw their labels.
+  * Quit promptly after the main window closes and silence AT-SPI bridge
+    warnings.
+  * Add card, icon, and list views, distro icons, and richer contact
+    details on the web.
+  * Record per-user import, query, and export history with client IP,
+    GPS, and app version.
+  * Show or hide contact passwords and keep per-user SSH keys on the
+    web.
+  * Provide web terminal, VNC, RDP, and file browser sessions.
+  * Add web translations for the locales used by tmdcheck.
+  * Show contact properties as a Property and Value table on the web.
+  * Detect Debian and other distributions on WireGuard hosts such as s1
+    and s2.
+  * Show a progress bar on the status bar while syncing with the cloud.
+  * Update all contact addresses on refresh and show progress on the
+    status bar.
+  * Resolve AWS image IDs to names and distributions, with matching
+    icons.
+  * Detect distributions on bare and WireGuard hosts over SSH as bot.
+  * Show stopped contacts in gray and offline contacts semi-transparent.
+  * Jump to contacts by typing a name prefix, and widen property names.
+  * Import provider templates such as Proxmox VE VM templates.
+  * Port recent desktop contact updates to the mobile app.
+  * List every public address of a machine on each matching contact
+    after refresh.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 29 Dec 2026 03:34:44 +0800
+
 vmcontacts (0.0.1) unstable; urgency=medium
 
   * Initial release of vmcontacts, a remote machine contact manager.

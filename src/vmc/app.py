@@ -39,6 +39,7 @@ class App:
         self.sessions.password = self.sudo_password
         self._worker = None
         self._monitor = None
+        self._closed = False
 
     @property
     def worker(self):
@@ -64,6 +65,7 @@ class App:
         refs |= {a.credential for a in s.accounts.values()}
         settings = s.settings()
         refs |= {settings.get(k, "") for k in kdp.SECRET_SETTINGS}
+        refs.add(settings.get("cloud_key", ""))
         return {r for r in refs if r and not kdp.is_ref(r)}
 
     def password(self, c: Contact) -> str:
@@ -150,6 +152,10 @@ class App:
             self._monitor.refresh([c.id])
 
     def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        self.geo.stop()
         if self._monitor is not None:
             self._monitor.stop()
         self.sessions.shutdown()

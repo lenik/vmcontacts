@@ -103,9 +103,15 @@ class Monitor:
             self.task = self.app.worker.submit(self._main())
 
     def stop(self) -> None:
-        if self.task is not None:
-            self.task.cancel()
-            self.task = None
+        fut = self.task
+        self.task = None
+        if fut is None:
+            return
+        fut.cancel()
+        try:
+            fut.result(timeout=0.4)
+        except Exception:
+            pass
 
     def reload(self) -> None:
         self.settings = self.app.store.settings()

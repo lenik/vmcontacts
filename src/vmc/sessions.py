@@ -353,7 +353,7 @@ class SessionManager:
         for s in self.sessions():
             if s.kind == "forward" or s.cleanup:
                 s.stop()
-                s.done.wait(3)
+                s.done.wait(0.4)
 
 
 def check_forward(spec: str) -> str:

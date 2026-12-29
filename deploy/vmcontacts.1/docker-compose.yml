@@ -1,0 +1,37 @@
+# vmcontacts.1 — port base 1798
+# backend 7798/7799 · web 9798/9799
+name: vmcontacts1
+
+services:
+  backend:
+    image: ${IMAGE:-vmcontacts-cloud:1.0}
+    pull_policy: never
+    container_name: vmcontacts.1
+    ports:
+      - "7798:7798"
+    environment:
+      DATA_DIR: /app/data
+      PORT: "7798"
+      HOST: "0.0.0.0"
+      CLOUD_USER: ${CLOUD_USER:-bot}
+      CLOUD_PASSWORD: ${CLOUD_PASSWORD}
+      API_KEY: ${API_KEY:-}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: vmcontacts.1-web
+    ports:
+      - "9798:80"
+      - "9799:443"
+      - "7799:8443"
+    volumes:
+      - ./www:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+    restart: unless-stopped

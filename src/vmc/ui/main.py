@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 
 import wx
 import wx.adv
@@ -64,6 +65,8 @@ class MainFrame(wx.Frame):
         self.tray = None
         self._refresh_pending = False
         self._geo_ready = False
+        self._prefix = ""
+        self._prefix_time = 0.0
         self._nodes: dict = {}
         self.SetIcon(as_icon(self.icons.bitmap("builtin:server", "linux", 48)))
 
@@ -91,8 +94,12 @@ class MainFrame(wx.Frame):
         inner.SetMinimumPaneSize(200)
         outer.SplitVertically(self.tree, inner, 240)
         outer.SetMinimumPaneSize(140)
-        self.CreateStatusBar(2)
-        self.SetStatusWidths([-1, 260])
+        self.CreateStatusBar(3)
+        self.SetStatusWidths([-1, 180, 140])
+        self._syncing = False
+        self.gauge = wx.Gauge(self.GetStatusBar(), range=100, style=wx.GA_HORIZONTAL | wx.GA_SMOOTH)
+        self.gauge.Hide()
+        self.GetStatusBar().Bind(wx.EVT_SIZE, self._place_gauge)
 
         self.set_view(self.store.settings().get("view", "icon"))
         self.fill_tree()
@@ -114,6 +121,8 @@ class MainFrame(wx.Frame):
         if not self:
             return
         self.app.worker.run(self.app.logger.prune)
+        from .. import importer
+        self.app.worker.run(importer.refresh_os, self.app)
         self.app.monitor.start()
         self.app.monitor.set_visible(c.id for c in self.view_contacts)
         self._geo_ready = True
@@ -141,6 +150,7 @@ class MainFrame(wx.Frame):
         self._item(m, _("Import Remmina profiles..."), self.import_remmina, icon="device-desktop")
         self._item(m, _("Import backup..."), self.import_backup, icon="file-import")
         self._item(m, _("Export backup..."), self.export_backup, icon="file-export")
+        self._item(m, _("Sync with cloud"), self.sync_cloud, "Ctrl+S", "cloud")
         m.AppendSeparator()
         self._item(m, _("Settings..."), self.settings, "Ctrl+,", "settings")
         self._item(m, _("Quit"), self.Close, "Ctrl+Q", "logout")
@@ -494,8 +504,9 @@ class MainFrame(wx.Frame):
         live = [c for c in self.store.contacts.values() if not c.template]
         on = sum(1 for c in live if c.state == ONLINE)
         off = sum(1 for c in live if c.state == OFFLINE)
-        self.SetStatusText(_("{shown} shown, {total} total, {on} online, {off} offline").format(
-            shown=len(self.view_contacts), total=len(live), on=on, off=off), 0)
+        if not self._syncing:
+            self.SetStatusText(_("{shown} shown, {total} total, {on} online, {off} offline").format(
+                shown=len(self.view_contacts), total=len(live), on=on, off=off), 0)
         self.SetStatusText(_("{n} active sessions").format(n=len(self.app.sessions.sessions())), 1)
 
     def _states(self, ids) -> None:
@@ -577,7 +588,7 @@ class MainFrame(wx.Frame):
             self.detail.Layout()
             return
         c = sel[0]
-        self.d_icon.SetBitmap(self.icons.contact(c, 56))
+        self.d_icon.SetBitmap(self.icons.contact(c, 56, self.state_of(c)))
         self.d_icon.Show()
         self.d_timeline.Show()
         self.d_info.Show()
@@ -616,15 +627,16 @@ class MainFrame(wx.Frame):
         self._dact("history", _("Connection log..."), lambda: self._modal(LogDialog(self, self.app, c.id)))
         self._dact("trash", _("Delete"), self.delete_selected)
 
-        rows = [(icons.OS.get(c.os, "device-desktop"), _("OS"), os_label(c.os), c.os)]
+        rows = [(c.os if c.os else "device-desktop", _("OS"), os_label(c.os), c.os)]
         if c.group:
             rows.append(("folder", _("Group"), self.store.group_path(c.group), None))
         acc = self.store.accounts.get(c.provider)
         if acc:
             rows.append((icons.PROVIDER.get(acc.kind, "cloud"), _("Provider"), acc.name, c.external_id))
         ip = geoip.public_ip(c)
-        if ip:
-            rows.append(("world", _("Public IP"), ip, None))
+        ip_text = geoip.public_ip_text(c)
+        if ip_text:
+            rows.append(("world", _("Public IP"), ip_text, None))
         region = geoip.region_text(c)
         if region:
             rows.append(("map-pin", _("Region"), region, (c.geo or {}).get("code")))
@@ -640,8 +652,11 @@ class MainFrame(wx.Frame):
             if rt:
                 text += "  " + _("via {route}").format(route=routes.describe(rt.hops))
             rows.append((self._ep_icon(e), e.label or (proto_label(p) if p else e.protocol), text, None))
+        shown_ips = set(geoip.public_ips(c))
         for k, v in c.metadata.items():
             if k == "public_ip" and v == ip:
+                continue
+            if k == "public_ips" and set(geoip.split_ips(v)) <= shown_ips:
                 continue
             rows.append((metadata.icon(k), metadata.label(k), metadata.decode(k, v), v))
         for k, v in self.store.inherited_metadata(c.group).items():
@@ -683,7 +698,7 @@ class MainFrame(wx.Frame):
             rows.append((icons.PROTOCOL.get(d["protocol"], "plug"), _("Default protocol"),
                          proto_label(protocols.REGISTRY[d["protocol"]]), None))
         if d.get("os"):
-            rows.append((icons.OS.get(d["os"], "device-desktop"), _("Default OS"), os_label(d["os"]), None))
+            rows.append((d["os"] or "device-desktop", _("Default OS"), os_label(d["os"]), None))
         for k, v in self.store.inherited_metadata(g.id).items():
             rows.append((metadata.icon(k), metadata.label(k), metadata.decode(k, v), v))
         self.d_info.set_rows(rows)
@@ -697,10 +712,12 @@ class MainFrame(wx.Frame):
 
     @staticmethod
     def _can_sudo(c, e) -> bool:
-        return e.protocol == "ssh" and c.os != "windows" and e.options.get("provider_extra") != "console"
+        from ..distro import is_windows
+        return e.protocol == "ssh" and not is_windows(c.os) and e.options.get("provider_extra") != "console"
 
     def _can_root_files(self, c) -> bool:
-        return c.os != "windows" and any(self._can_sudo(c, e) for e in c.endpoints)
+        from ..distro import is_windows
+        return not is_windows(c.os) and any(self._can_sudo(c, e) for e in c.endpoints)
 
     def _dlaunch(self, icon, tip, fn, menu=None) -> None:
         size = getattr(self, "_launch_size", 52)
@@ -753,6 +770,50 @@ class MainFrame(wx.Frame):
             self.edit_selected()
         else:
             e.Skip()
+
+    def on_char(self, e) -> None:
+        if not self._prefix_nav(e):
+            e.Skip()
+
+    def _prefix_nav(self, e) -> bool:
+        if e.ControlDown() or e.AltDown() or e.MetaDown() or e.CmdDown():
+            return False
+        uni = e.GetUnicodeKey()
+        if uni in (wx.WXK_NONE, 0):
+            return False
+        ch = chr(uni)
+        if not ch.isprintable() or ch.isspace():
+            return False
+        now = time.monotonic()
+        if now - self._prefix_time > 1.0:
+            self._prefix = ""
+        self._prefix_time = now
+        rows = list(self.view_contacts)
+        if not rows:
+            return True
+        letter = ch.lower()
+        cycle = bool(self._prefix) and set(self._prefix) == {letter}
+        self._prefix = letter if cycle else self._prefix + letter
+        needle = self._prefix
+        names = [(i, c) for i, c in enumerate(rows) if (c.name or "").lower().startswith(needle)]
+        if not names and len(needle) > 1:
+            needle = letter
+            self._prefix = needle
+            names = [(i, c) for i, c in enumerate(rows) if (c.name or "").lower().startswith(needle)]
+        if not names:
+            self.SetStatusText(_("No contact starts with {prefix}").format(prefix=self._prefix), 0)
+            return True
+        sel = self.view.selection()
+        cur = next((i for i, c in enumerate(rows) if sel and c.id == sel[0]), -1)
+        pick = names[0]
+        if cycle or (len(needle) == 1 and cur >= 0 and rows[cur].name.lower().startswith(needle)):
+            pick = next((item for item in names if item[0] > cur), names[0])
+        elif cur >= 0 and rows[cur].name.lower().startswith(needle):
+            pick = (cur, rows[cur])
+        self.view.select([pick[1].id])
+        self.on_select()
+        self.SetStatusText(pick[1].name, 0)
+        return True
 
     def on_activate(self) -> None:
         sel = self.selected()
@@ -850,6 +911,8 @@ class MainFrame(wx.Frame):
             if d.ShowModal() == wx.ID_OK:
                 self.app.save_contact(d.contact)
                 self.app.monitor.refresh([d.contact.id])
+                from .. import importer
+                self.app.worker.run(importer.refresh_os, self.app, [d.contact.id], True)
                 self.fill_tree()
                 self.refresh()
                 self.view.select([d.contact.id])
@@ -946,8 +1009,43 @@ class MainFrame(wx.Frame):
                 self.fill_tree()
 
     def refresh_selected(self) -> None:
+        from .. import importer
+
+        if self._syncing:
+            return
         sel = self.selected()
-        self.app.monitor.refresh([c.id for c in sel] if sel else None)
+        ids = [c.id for c in sel] if sel else None
+        self._syncing = True
+        self._sync_progress(0, _("Refreshing…"))
+
+        def work():
+            def progress(pct, msg):
+                wx.CallAfter(self._sync_progress, pct, msg)
+
+            return importer.refresh_state(self.app, ids, progress)
+
+        def done(result):
+            self._syncing = False
+            if not self:
+                return
+            n = result.get("contacts", 0)
+            err = result.get("errors") or []
+            msg = _("Refreshed {n} contacts.").format(n=n)
+            if err:
+                msg += " " + err[0]
+            self._sync_progress(100, msg)
+            later(self, 800, self._sync_idle)
+            self.fill_tree()
+            self.refresh()
+
+        def fail(exc):
+            self._syncing = False
+            if self:
+                self.gauge.Hide()
+                self._status()
+                error(self, exc)
+
+        background(self.app, work, done, fail)
 
     def delete_selected(self) -> None:
         sel = self.selected()
@@ -1045,6 +1143,64 @@ class MainFrame(wx.Frame):
                 self._imported(lambda p: backup.import_file(self.store, p), d.GetPath())
                 self.app.monitor.reload()
 
+    def _place_gauge(self, e=None) -> None:
+        if e:
+            e.Skip()
+        bar = self.GetStatusBar()
+        if not bar or not getattr(self, "gauge", None):
+            return
+        rect = bar.GetFieldRect(2)
+        if rect.width < 8 or rect.height < 8:
+            return
+        self.gauge.SetSize(max(24, rect.width - 8), max(10, rect.height - 6))
+        self.gauge.SetPosition((rect.x + 4, rect.y + 3))
+
+    def _sync_progress(self, pct: int, msg: str) -> None:
+        if not self:
+            return
+        self.gauge.Show()
+        self.gauge.SetValue(max(0, min(100, int(pct))))
+        self.SetStatusText(msg, 0)
+        self._place_gauge()
+
+    def _sync_done(self, r) -> None:
+        self._syncing = False
+        if not self:
+            return
+        self.app.monitor.reload()
+        self._sync_progress(100, _("Synced {n} contacts (rev {rev}).").format(n=r["contacts"], rev=r["rev"]))
+        later(self, 800, self._sync_idle)
+
+    def _sync_failed(self, exc) -> None:
+        self._syncing = False
+        if not self:
+            return
+        self.gauge.Hide()
+        self._status()
+        error(self, exc)
+
+    def _sync_idle(self) -> None:
+        if not self or self._syncing:
+            return
+        self.gauge.Hide()
+        self._status()
+
+    def sync_cloud(self) -> None:
+        from .. import cloud
+
+        if self._syncing:
+            return
+        self._syncing = True
+        self._sync_progress(0, _("Syncing with cloud…"))
+
+        def work():
+            def progress(pct, msg):
+                wx.CallAfter(self._sync_progress, pct, msg)
+
+            return cloud.sync(self.app, progress)
+
+        background(self.app, work, self._sync_done, self._sync_failed)
+
     def export_backup(self) -> None:
         with wx.FileDialog(self, _("Export backup..."), defaultFile="vmcontacts.json", wildcard="JSON|*.json",
                            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as d:
@@ -1098,13 +1254,23 @@ class MainFrame(wx.Frame):
         wx.adv.AboutBox(info, self)
 
     def _close(self, e) -> None:
+        if getattr(self, "_closing", False):
+            return
+        self._closing = True
+        self.Hide()
         for u in self.unsubs:
             u()
+        self.unsubs = []
         if self.tray is not None:
             self.tray.RemoveIcon()
             self.tray.Destroy()
             self.tray = None
-        self.Destroy()
+        for win in list(wx.GetTopLevelWindows()):
+            if win is not self:
+                win.Destroy()
+        self.app.close()
+        wx.CallAfter(self.Destroy)
+        wx.CallAfter(wx.GetApp().ExitMainLoop)
 
 
 def run_gui(app, version: str) -> int:
@@ -1112,6 +1278,7 @@ def run_gui(app, version: str) -> int:
         print(_("vmcontacts: no display available. Use --help for command-line usage."), file=sys.stderr)
         app.close()
         return 1
+    os.environ.setdefault("NO_AT_BRIDGE", "1")
     wxapp = wx.App(False)
     wxapp.SetAppName("vmcontacts")
     theme.manager.apply(app.store.settings().get("theme", ""))

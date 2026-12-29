@@ -49,15 +49,39 @@ class Machine:
         return self.public or self.private
 
 
+def uniq_ips(*groups) -> list:
+    out = []
+    for group in groups:
+        if group in (None, ""):
+            continue
+        items = [group] if isinstance(group, str) else group
+        for item in items:
+            ip = str(item or "").strip().split("/")[0]
+            if ip and ip not in out:
+                out.append(ip)
+    return out
+
+
+def ip_metadata(publics, privates) -> dict:
+    publics, privates = uniq_ips(publics), uniq_ips(privates)
+    meta = {}
+    if publics:
+        meta["public_ip"] = publics[0]
+        if len(publics) > 1:
+            meta["public_ips"] = ",".join(publics)
+    if privates:
+        meta["private_ip"] = privates[0]
+        if len(privates) > 1:
+            meta["private_ips"] = ",".join(privates)
+    all_ips = uniq_ips(publics, privates)
+    if all_ips:
+        meta["ips"] = ",".join(all_ips)
+    return meta
+
+
 def guess_os(*hints) -> str:
-    text = " ".join(str(h) for h in hints if h).lower()
-    if "mac" in text or "darwin" in text:
-        return "macos"
-    if "win" in text:
-        return "windows"
-    if "bsd" in text:
-        return "bsd"
-    return "linux"
+    from ..distro import identify
+    return identify(*hints)
 
 
 def norm_state(value: str) -> str:

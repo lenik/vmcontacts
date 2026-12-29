@@ -29,9 +29,9 @@ class Docker(Provider):
     label = "Docker"
     options = (
         Option("host", N_("Docker host contact"), "contact"),
-        Option("images", N_("Include images"), "bool", False),
-        Option("stopped", N_("Include stopped containers"), "bool", True),
-        Option("sudo", N_("Use sudo"), "bool", False),
+        Option("images", N_("Images"), "bool", False, hint=N_("Include images")),
+        Option("stopped", N_("Stopped"), "bool", True, hint=N_("Include stopped containers")),
+        Option("sudo", N_("sudo"), "bool", False, hint=N_("Use sudo")),
         Option("shell", N_("Shell"), "str", "/bin/sh"),
     )
     actions = ("start", "stop", "reboot")

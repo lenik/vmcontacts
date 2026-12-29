@@ -122,9 +122,115 @@ def region_text(c: Contact) -> str:
     return ", ".join(parts)
 
 
+def split_ips(text: str) -> list:
+    out = []
+    for item in (text or "").replace(";", ",").split(","):
+        ip = item.strip()
+        if ip and ip not in out:
+            out.append(ip)
+    return out
+
+
+def contact_ips(c: Contact) -> list:
+    out = []
+    for key in ("ips", "public_ips", "private_ips"):
+        for ip in split_ips(c.metadata.get(key, "")):
+            if ip not in out:
+                out.append(ip)
+    for ip in (c.public_ip, c.metadata.get("public_ip", ""), c.metadata.get("private_ip", "")):
+        if ip and ip not in out:
+            out.append(ip)
+    return out
+
+
+def public_ips(c: Contact) -> list:
+    """Public addresses of a contact, IPv4 first, without duplicates."""
+    found = []
+    for ip in split_ips(c.metadata.get("public_ips", "")):
+        if is_public(ip) and ip not in found:
+            found.append(ip)
+    for ip in (c.public_ip, c.metadata.get("public_ip", ""), (c.geo or {}).get("ip", "")):
+        if ip and is_public(ip) and ip not in found:
+            found.append(ip)
+    v4 = [ip for ip in found if ":" not in ip]
+    v6 = [ip for ip in found if ":" in ip]
+    return v4 + v6
+
+
 def public_ip(c: Contact) -> str:
-    meta = c.metadata.get("public_ip", "")
-    return c.public_ip or (meta if is_public(meta) else "") or (c.geo or {}).get("ip", "")
+    ips = public_ips(c)
+    return ips[0] if ips else ""
+
+
+def public_ip_text(c: Contact) -> str:
+    return ", ".join(public_ips(c))
+
+
+def share_public_ips(store) -> int:
+    """Copy every public address onto contacts that are the same machine."""
+    contacts = [c for c in store.contacts.values() if not c.template]
+    parent = {c.id: c.id for c in contacts}
+
+    def find(cid: str) -> str:
+        while parent[cid] != cid:
+            parent[cid] = parent[parent[cid]]
+            cid = parent[cid]
+        return cid
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_ip: dict = {}
+    by_name: dict = {}
+    for c in contacts:
+        by_name.setdefault((c.name or "").lower(), []).append(c)
+        for ip in public_ips(c):
+            prev = by_ip.get(ip)
+            if prev:
+                union(c.id, prev)
+            else:
+                by_ip[ip] = c.id
+    for c in contacts:
+        for e in c.endpoints:
+            host = (_endpoint_host(e) or "").strip("[]").lower()
+            if not host or is_ip(host):
+                continue
+            for other in by_name.get(host, []):
+                if other.id != c.id:
+                    union(c.id, other.id)
+    groups: dict = {}
+    for c in contacts:
+        groups.setdefault(find(c.id), []).append(c)
+    changed = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        ips = []
+        for c in members:
+            for ip in public_ips(c):
+                if ip not in ips:
+                    ips.append(ip)
+        v4 = [ip for ip in ips if ":" not in ip]
+        v6 = [ip for ip in ips if ":" in ip]
+        ips = v4 + v6
+        if len(ips) < 2:
+            continue
+        text = ",".join(ips)
+        for c in members:
+            dirty = False
+            if c.metadata.get("public_ips") != text:
+                c.metadata["public_ips"] = text
+                dirty = True
+            if not c.public_ip:
+                c.public_ip = ips[0]
+                dirty = True
+            if dirty:
+                changed.append(c)
+    if changed:
+        store.save_contacts(changed)
+    return len(changed)
 
 
 def prefers_ip(c: Contact) -> bool:
@@ -218,10 +324,15 @@ class Detector:
         self._busy = threading.Lock()
         self._tried: set = set()
         self._again = False
+        self._stop = False
+
+    def stop(self) -> None:
+        self._stop = True
+        self._again = False
 
     def run(self, force: bool = False) -> None:
         settings = self.app.store.settings()
-        if not settings.get("geoip", True):
+        if self._stop or not settings.get("geoip", True):
             return
         if not self._busy.acquire(blocking=False):
             self._again = True
@@ -234,6 +345,8 @@ class Detector:
         changed = []
         try:
             for c in list(store.contacts.values()):
+                if self._stop:
+                    return
                 if c.template:
                     continue
                 key = (c.id, c.public_ip, c.metadata.get("public_ip", ""),

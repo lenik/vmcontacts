@@ -91,6 +91,8 @@ def import_data(store, data: dict) -> int:
         settings = dict(data["settings"])
         for k in kdp.SECRET_SETTINGS:
             settings[k] = current.get(k, "")
+        for k in ("cloud_url", "cloud_key", "cloud_rev", "cloud_hash", "cloud_insecure"):
+            settings[k] = current.get(k, settings.get(k))
         store.set_settings(settings)
     return len(contacts)
 

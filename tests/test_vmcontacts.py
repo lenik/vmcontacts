@@ -77,6 +77,9 @@ class StoreTests(Base):
         self.assertEqual(search(self.store, "proto:rdp"), [b])
         self.assertEqual(search(self.store, "-tag:prod"), [b])
         self.assertEqual(search(self.store, "10.0.0"), [b])
+        d = self.contact("deb", os="debian")
+        self.assertEqual(search(self.store, "os:debian"), [d])
+        self.assertIn(d, search(self.store, "os:linux"))
 
     def test_icons_and_credentials(self):
         img = self.dir / "x.png"
@@ -334,6 +337,22 @@ class MonitorTests(Base):
 
 
 class ProviderTests(Base):
+    def test_distro(self):
+        from vmc.distro import DISTROS, identify
+        self.assertGreaterEqual(len(DISTROS), 100)
+        from vmc.distro import from_os_release
+        self.assertEqual(identify("debian-13-trixie"), "debian")
+        self.assertEqual(identify("Red Hat Enterprise Linux"), "redhat")
+        self.assertEqual(identify("opensuse-leap-15.6"), "opensuse-leap")
+        self.assertEqual(identify("Windows"), "windows")
+        self.assertEqual(identify("Alibaba Cloud Linux"), "alinux")
+        self.assertEqual(identify("debian_11_7_x64_20G_alibase_20230613.vhd"), "debian")
+        self.assertEqual(identify("bookworm"), "debian")
+        self.assertEqual(from_os_release(
+            'Linux\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"\nNAME="Debian GNU/Linux"\nID=debian\n'
+        ), ("debian", "Debian GNU/Linux 13 (trixie)"))
+        self.assertEqual(from_os_release("ID=rhel\nPRETTY_NAME=\"Red Hat Enterprise Linux 9.4\"\n")[0], "redhat")
+
     def test_aws(self):
         ms = aws.parse({"Reservations": [{"Instances": [{
             "InstanceId": "i-1", "State": {"Name": "running"}, "PublicIpAddress": "1.2.3.4",
@@ -342,12 +361,58 @@ class ProviderTests(Base):
         m = ms[0]
         self.assertEqual((m.name, m.os, m.state, m.public, m.private), ("web", "windows", ONLINE, "1.2.3.4", "10.0.0.1"))
         self.assertEqual(m.tags, ["env=prod"])
+        linux = aws.parse({"Reservations": [{"Instances": [{
+            "InstanceId": "i-2", "State": {"Name": "running"}, "ImageId": "ami-1",
+            "ImageName": "debian-13-amd64-20250101", "PrivateIpAddress": "10.0.0.2"}]}]})[0]
+        self.assertEqual((linux.os, linux.metadata["image"]), ("debian", "debian-13-amd64-20250101"))
+        multi = aws.parse({"Reservations": [{"Instances": [{
+            "InstanceId": "i-3", "State": {"Name": "running"}, "PublicIpAddress": "1.1.1.1",
+            "PrivateIpAddress": "10.0.0.3",
+            "NetworkInterfaces": [{"PrivateIpAddress": "10.0.0.3",
+                                   "PrivateIpAddresses": [
+                                       {"PrivateIpAddress": "10.0.0.3", "Association": {"PublicIp": "1.1.1.1"}},
+                                       {"PrivateIpAddress": "10.0.0.4", "Association": {"PublicIp": "8.8.8.8"}}]}]}]}]})[0]
+        self.assertEqual(multi.metadata["public_ips"], "1.1.1.1,8.8.8.8")
+        self.assertEqual(multi.metadata["private_ips"], "10.0.0.3,10.0.0.4")
+        self.assertEqual(multi.metadata["ips"], "1.1.1.1,8.8.8.8,10.0.0.3,10.0.0.4")
+        self.assertEqual(linux.metadata["image_id"], "ami-1")
+
+    def test_aws_fill_images(self):
+        acc = ProviderAccount(name="a", kind="aws", options={"region": "ap-northeast-2"})
+        p = aws.AWS(acc, self.app)
+        machines = aws.parse({"Reservations": [{"Instances": [{
+            "InstanceId": "i-9", "State": {"Name": "running"}, "ImageId": "ami-0c0c0c0c",
+            "PrivateIpAddress": "10.0.0.9"}]}]}, "ap-northeast-2")
+        images = {
+            "ami-0c0c0c0c": {"ImageId": "ami-0c0c0c0c", "Name": "sss",
+                             "Description": "[Copied ami-0a0a0a0a from ap-southeast-1] sss",
+                             "PlatformDetails": "Linux/UNIX"},
+            "ami-0a0a0a0a": {"ImageId": "ami-0a0a0a0a", "Name": "debian-13-amd64-20250101",
+                             "Description": "Debian", "PlatformDetails": "Linux/UNIX"},
+        }
+
+        def call(op, region="", **params):
+            if op != "describe_images":
+                raise AssertionError(op)
+            return {"Images": [images[i] for i in params.get("ImageIds", []) if i in images]}
+
+        with mock.patch.object(p, "_call", side_effect=call):
+            p._fill_images(machines, "ap-northeast-2")
+        self.assertEqual(machines[0].os, "debian")
+        self.assertEqual(machines[0].metadata["image_origin"], "debian-13-amd64-20250101")
 
     def test_aliyun(self):
         ms = aliyun.parse([{"InstanceId": "i-a", "InstanceName": "a", "Status": "Stopped", "OSType": "linux",
                             "PublicIpAddress": {"IpAddress": []}, "EipAddress": {"IpAddress": "5.6.7.8"},
                             "VpcAttributes": {"PrivateIpAddress": {"IpAddress": ["172.16.0.2"]}}}])
         self.assertEqual((ms[0].state, ms[0].public, ms[0].private), (STOPPED, "5.6.7.8", "172.16.0.2"))
+        multi = aliyun.parse([{"InstanceId": "i-b", "InstanceName": "b", "Status": "Running", "OSType": "linux",
+                               "PublicIpAddress": {"IpAddress": ["1.2.3.4", "1.2.3.5"]},
+                               "EipAddress": {"IpAddress": "9.9.9.9"},
+                               "VpcAttributes": {"PrivateIpAddress": {"IpAddress": ["172.16.0.2", "172.16.0.3"]}}}])[0]
+        self.assertEqual((multi.public, multi.private), ("1.2.3.4", "172.16.0.2"))
+        self.assertEqual(multi.metadata["public_ips"], "1.2.3.4,1.2.3.5,9.9.9.9")
+        self.assertEqual(multi.metadata["private_ips"], "172.16.0.2,172.16.0.3")
 
     def test_gcp(self):
         from vmc.providers import gcp
@@ -359,8 +424,14 @@ class ProviderTests(Base):
                          "networkInterfaces": [{"networkIP": "10.0.0.2",
                                                 "accessConfigs": [{"natIP": "8.8.8.8"}]}]}], "proj")
         m = ms[0]
-        self.assertEqual((m.name, m.state, m.public, m.private, m.os), ("g1", STOPPED, "8.8.8.8", "10.0.0.2", "linux"))
+        self.assertEqual((m.name, m.state, m.public, m.private, m.os), ("g1", STOPPED, "8.8.8.8", "10.0.0.2", "debian"))
         self.assertEqual((m.metadata["region"], m.tags), ("asia-northeast1", ["env=dev"]))
+        multi = gcp.parse([{"id": "43", "name": "g2", "status": "RUNNING",
+                            "networkInterfaces": [
+                                {"networkIP": "10.0.0.2", "accessConfigs": [{"natIP": "8.8.8.8"}]},
+                                {"networkIP": "10.0.0.3", "accessConfigs": [{"natIP": "1.1.1.1"}]}]}])[0]
+        self.assertEqual(multi.metadata["public_ips"], "8.8.8.8,1.1.1.1")
+        self.assertEqual(multi.metadata["private_ips"], "10.0.0.2,10.0.0.3")
 
     def test_wireguard(self):
         import ipaddress
@@ -386,16 +457,36 @@ class ProviderTests(Base):
                 mock.patch.object(wireguard, "ssh_settings",
                                   side_effect=lambda h: ("root" if h == "b" else "me", 22)), \
                 mock.patch.object(wireguard, "reachable", side_effect=lambda ip, port: ip == "10.9.0.2"), \
+                mock.patch.object(wireguard, "remote_os",
+                                  side_effect=lambda host, user="", port=22, users=None: (
+                                      ("debian", "Debian GNU/Linux 13 (trixie)") if host == "a.2" else ("", ""))), \
                 mock.patch.object(wireguard.getpass, "getuser", return_value="me"):
             ms = {m.name: m for m in p.discover()}
         self.assertEqual((ms["a"].hostname, ms["a"].state, ms["a"].user), ("a.2", ONLINE, "me"))
         self.assertEqual(ms["a"].metadata["public_ip"], "8.8.4.4")
         self.assertEqual(ms["b"].user, "root")
+        self.assertEqual((ms["a"].os, ms["a"].metadata.get("os_release")),
+                         ("debian", "Debian GNU/Linux 13 (trixie)"))
+
+    def test_refresh_os(self):
+        named = self.store.save_contact(Contact(name="debian-buster", os="linux",
+                                                endpoints=[Endpoint("ssh", "buster.example")]))
+        host = self.store.save_contact(Contact(name="s1", os="linux",
+                                               endpoints=[Endpoint("ssh", "s1", 9022, "lenik")]))
+        with mock.patch.object(importer, "remote_os",
+                               return_value=("debian", "Debian GNU/Linux 13 (trixie)")) as probed:
+            n = importer.refresh_os(self.app)
+        self.assertEqual(n, 2)
+        self.assertEqual(self.store.contacts[named.id].os, "debian")
+        self.assertEqual(self.store.contacts[host.id].os, "debian")
+        self.assertEqual(self.store.contacts[host.id].metadata.get("os_release"),
+                         "Debian GNU/Linux 13 (trixie)")
+        probed.assert_called_once()
 
     def test_openstack(self):
         ms = openstack.parse([{"ID": "s1", "Name": "os", "Status": "ACTIVE",
                                "Networks": {"net": ["192.168.0.4", "8.8.8.8"]}, "Image": "ubuntu"}])
-        self.assertEqual((ms[0].public, ms[0].private, ms[0].state), ("8.8.8.8", "192.168.0.4", ONLINE))
+        self.assertEqual((ms[0].public, ms[0].private, ms[0].state, ms[0].os), ("8.8.8.8", "192.168.0.4", ONLINE, "ubuntu"))
 
     def test_proxmox(self):
         acc = ProviderAccount(name="pve", kind="proxmox")
@@ -410,6 +501,13 @@ class ProviderTests(Base):
         with mock.patch.object(p, "_call", side_effect=lambda path, *a, **k: data.get(path)):
             m = p.discover()[0]
             self.assertEqual((m.external_id, m.os, m.private, m.tags), ("qemu/n1/100", "windows", "10.1.1.1", ["a", "b"]))
+        data["/cluster/resources?type=vm"].append(
+            {"type": "qemu", "node": "n1", "vmid": 900, "name": "tpl-winxp", "status": "stopped", "template": 1})
+        data["/nodes/n1/qemu/900/config"] = {"ostype": "wxp"}
+        with mock.patch.object(p, "_call", side_effect=lambda path, *a, **k: data.get(path)):
+            found = {m.external_id: m for m in p.discover()}
+        self.assertTrue(found["qemu/n1/900"].template)
+        self.assertEqual(found["qemu/n1/900"].os, "windows")
         with mock.patch.object(p, "_call") as call:
             p.power(m.external_id, "stop")
             call.assert_called_with("/nodes/n1/qemu/100/status/shutdown", "POST")
@@ -698,6 +796,23 @@ class GeoTests(Base):
         with mock.patch.object(geoip, "lookup", return_value={"code": "CN", "country": "China", "ip": "8.8.4.4"}):
             self.assertTrue(geoip.update(c))
         self.assertEqual(geoip.public_ip(c), "8.8.4.4")
+        dual = Contact(name="kr1", metadata={"public_ip": "3.37.84.51", "public_ips": "3.37.84.51,3.39.77.104"})
+        self.assertEqual(geoip.public_ip_text(dual), "3.37.84.51, 3.39.77.104")
+        wg = self.contact("kr1", host="kr1.4", public_ip="3.37.84.51",
+                          metadata={"public_ip": "3.37.84.51"})
+        cloud = self.contact("ss-kr1", host="kr1", public_ip="3.37.84.51",
+                             metadata={"public_ip": "3.37.84.51",
+                                       "public_ips": "3.37.84.51,3.39.77.104"})
+        self.assertGreaterEqual(geoip.share_public_ips(self.store), 1)
+        self.assertEqual(geoip.public_ip_text(self.store.contacts[wg.id]),
+                         "3.37.84.51, 3.39.77.104")
+        self.assertEqual(geoip.public_ip_text(self.store.contacts[cloud.id]),
+                         "3.37.84.51, 3.39.77.104")
+        multi = self.contact("m")
+        multi.metadata = {"ips": "8.8.8.8,10.0.0.2", "public_ip": "8.8.8.8", "private_ip": "10.0.0.2"}
+        self.store.save_contact(multi)
+        self.assertEqual(geoip.contact_ips(multi), ["8.8.8.8", "10.0.0.2"])
+        self.assertEqual([c.name for c in search(self.store, "ip:10.0.0.2")], ["m"])
         self.assertTrue(geoip.prefers_ip(c))
         e = geoip.apply_preference(c, self.store.resolve(c, c.endpoints[1]))
         self.assertEqual(e.options["url"], "https://8.8.4.4:8006/x")

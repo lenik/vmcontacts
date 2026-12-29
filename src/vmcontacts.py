@@ -93,6 +93,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("password", help=_("print a contact's stored or kdp-derived password"))
     s.add_argument("target")
+
+    sub.add_parser("sync", help=_("sync contacts with the cloud backend"))
     return p
 
 
@@ -257,6 +259,14 @@ def cmd_password(app, a) -> int:
     return 0
 
 
+def cmd_sync(app, a) -> int:
+    from vmc import cloud
+
+    r = cloud.sync(app)
+    print(_("Synced {n} contacts (rev {rev}).").format(n=r["contacts"], rev=r["rev"]))
+    return 0
+
+
 COMMANDS = {
     "list": cmd_list,
     "connect": cmd_connect,
@@ -265,6 +275,7 @@ COMMANDS = {
     "export": cmd_export,
     "power": cmd_power,
     "password": cmd_password,
+    "sync": cmd_sync,
 }
 
 

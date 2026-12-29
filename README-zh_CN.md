@@ -12,13 +12,16 @@
 - 可通过 SSH 跳板机以及 HTTP 或 SOCKS5 代理连接。
 - 自定义图标、描述和元数据。
 - 从 AWS EC2、阿里云 ECS、Google Cloud、Docker、Proxmox VE 和 OpenStack 导入并同步主机，并支持电源控制。
+- 云主机和客户机导入会保留全部地址，可在联系人编辑器中选择默认 IP。
 - 自适应状态监控、在线率历史和通知。
 - 可选的连接日志，记录端点、路由、时间和退出状态。
 - 带目录树、面包屑导航、列表和网格视图的 SFTP 文件管理器，以及已保存的 SSH 端口转发。
 - 通过 `sudo` 以 root 身份打开 SSH 会话和文件管理器。
 - 界面全面使用 Tabler 图标。
 - JSON 备份，以及从 `~/.ssh/config` 和 Remmina 导入。
+- 自建后端上的云端通讯录，用户登录后管理访问密钥，桌面、手机和网页据此同步。
 - 使用 `kdp` 按需派生默认密码，盐值为 Proxmox 虚拟机 ID、云实例 ID 或 Docker 镜像名。
+- 云导入会记录镜像名称、识别发行版，并显示对应的系统图标。
 - 通过宿主机端口映射直连 Proxmox 虚拟机。
 - 在“视图 > 主题”中使用已安装的 `vibe-themes-gtk` 配色主题。
 
@@ -36,6 +39,7 @@ vmcontacts import proxmox -o url=https://pve:8006 -o token_id='user@pve!vmc' --s
 vmcontacts password win10
 vmcontacts import ssh-config
 vmcontacts export backup.json
+vmcontacts sync
 ```
 
 在窗口中按 `Ctrl+K` 可快速连接。
@@ -79,6 +83,10 @@ RDP 端点可以指定“备用主机”（例如覆盖网络地址），只要�
 ## 数据
 
 联系人保存在 `~/.local/share/vmcontacts/`，密码保存在系统密钥环中。远程会话使用系统中已安装的客户端，例如 `ssh`、`xfreerdp`、`rdesktop`、`vncviewer` 和 `remote-viewer`。
+
+## 云端
+
+`backend/` 按用户用 SQLite 保存通讯录。在网页或 `POST /api/v1/login` 用用户名和密码登录后，再创建访问密钥。本地安装使用用户 `bot`，密码来自 `kdp generate -ubot -Pbot -c vmcontacts`。`web/` 是 React 界面（vibe-themes，默认 Light Moe Girl）。优先使用 HTTPS。在“设置 > 云端”填写云端地址和 API 密钥后，可用“文件 > 与云端同步”或 `vmcontacts sync`。
 
 ## 构建与测试
 

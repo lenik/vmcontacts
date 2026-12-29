@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from . import kdp, protocols, providers
+from . import geoip, kdp, protocols, providers
+from .distro import identify
+from .i18n import _
 from .model import Contact, Endpoint, ProviderAccount
+from .providers.wireguard import probe_users, remote_os
 
 
 @dataclass
@@ -42,6 +46,7 @@ def _fields(account: ProviderAccount, m: providers.Machine, settings=None) -> di
         "tags": list(m.tags),
         "route": m.route,
         "credential": m.credential,
+        "public_ip": m.metadata.get("public_ip") or (m.public if geoip.is_public(m.public) else ""),
     }
     mapped = _mapped(account, m, proto)
     if mapped:
@@ -78,7 +83,7 @@ def to_contact(account: ProviderAccount, m: providers.Machine, settings=None) ->
     return Contact(name=f["name"], description=f["description"], os=f["os"], group=account.group,
                    tags=list(f["tags"]), metadata=dict(f["metadata"]), endpoints=eps,
                    provider=account.id, external_id=m.external_id, template=m.template,
-                   state=m.state, synced=_record(f))
+                   state=m.state, public_ip=f.get("public_ip", ""), synced=_record(f))
 
 
 def _record(f: dict) -> dict:
@@ -91,7 +96,7 @@ def merge(c: Contact, account: ProviderAccount, m: providers.Machine, settings=N
     new = _fields(account, m, settings)
     if not new["host"] and old.get("host"):
         new["host"] = old["host"]
-    for key in ("name", "description", "os"):
+    for key in ("name", "description", "os", "public_ip"):
         if getattr(c, key) == old.get(key, getattr(c, key)):
             setattr(c, key, new[key])
     if c.endpoints:
@@ -174,3 +179,89 @@ def apply(app, account: ProviderAccount, machines: list, selected=None) -> SyncR
 
 def sync(app, account: ProviderAccount) -> SyncResult:
     return apply(app, account, discover(app, account))
+
+
+def refresh_os(app, ids=None, force: bool = False) -> int:
+    """Fill in distribution names from image labels or an SSH os-release query."""
+    store = app.store
+    settings = store.settings()
+    want = set(ids) if ids is not None else None
+    changed = []
+    pending = []
+    for c in list(store.contacts.values()):
+        if c.template or (want is not None and c.id not in want):
+            continue
+        meta = c.metadata or {}
+        guessed = identify(c.name, meta.get("image"), meta.get("image_name"), meta.get("image_origin"),
+                           meta.get("os_release"), meta.get("ostype"))
+        if guessed not in ("linux", "other", "") and (force or (c.os or "linux") in ("linux", "other", "")):
+            if c.os != guessed:
+                c.os = guessed
+                changed.append(c)
+            if not force:
+                continue
+        elif not force and (c.os or "linux") not in ("linux", "other", ""):
+            continue
+        elif not force and meta.get("os_release"):
+            continue
+        ep = next((e for e in c.endpoints if e.protocol == "ssh" and e.host
+                   and e.options.get("provider_extra") != "console"), None)
+        if ep:
+            pending.append((c, store.resolve(c, ep)))
+
+    def probe(item):
+        contact, ep = item
+        users = probe_users(settings, ep.user)
+        return contact, remote_os(ep.host, ep.user, ep.port or 22, users)
+
+    if pending:
+        with ThreadPoolExecutor(max_workers=min(16, len(pending))) as pool:
+            for contact, (os_id, pretty) in pool.map(probe, pending):
+                if pretty:
+                    contact.metadata["os_release"] = pretty
+                if os_id:
+                    contact.os = os_id
+                if pretty or (os_id and os_id not in ("linux", "other", "")):
+                    changed.append(contact)
+    uniq = {c.id: c for c in changed}
+    if uniq:
+        store.save_contacts(list(uniq.values()))
+        app.bus.publish("contacts.changed")
+    return len(uniq)
+
+
+def refresh_state(app, ids=None, progress=None) -> dict:
+    """Rediscover providers, update addresses, probe distributions, and refresh state."""
+    store = app.store
+    contacts = [store.contacts[i] for i in (ids if ids is not None else store.contacts) if i in store.contacts]
+    accounts = []
+    seen = set()
+    for c in contacts:
+        if c.provider and c.provider not in seen and c.provider in store.accounts:
+            seen.add(c.provider)
+            accounts.append(store.accounts[c.provider])
+    total = max(1, len(accounts) + 2)
+    step = 0
+
+    def report(msg, pct=None):
+        if progress:
+            progress(int(100 * step / total) if pct is None else pct, msg)
+
+    errors = []
+    for acc in accounts:
+        report(_("Updating {name}…").format(name=acc.name))
+        try:
+            apply(app, acc, discover(app, acc))
+        except Exception as e:
+            errors.append(f"{acc.name}: {e}")
+        step += 1
+    geoip.share_public_ips(store)
+    report(_("Detecting distributions…"))
+    refresh_os(app, ids=[c.id for c in contacts], force=True)
+    step += 1
+    report(_("Checking state…"))
+    if getattr(app, "_monitor", None) is not None:
+        app.monitor.refresh([c.id for c in contacts])
+    step = total
+    report(_("Refresh complete"), 100)
+    return {"contacts": len(contacts), "accounts": len(accounts), "errors": errors}

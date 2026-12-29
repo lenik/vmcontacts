@@ -1,4 +1,5 @@
 src/vmc/backup.py
+src/vmc/cloud.py
 src/vmc/kdp.py
 src/vmcontacts.py
 src/vmc/protocols/__init__.py

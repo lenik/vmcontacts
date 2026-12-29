@@ -300,8 +300,8 @@ def ssh_config_hostname(host: str) -> str:
 
 SSH_OPTIONS = (
     Option("identity", N_("Identity file")),
-    Option("agent", N_("Forward agent"), "bool", False),
-    Option("x11", N_("Forward X11"), "bool", False),
+    Option("agent", N_("SSH agent"), "bool", False, hint=N_("Forward agent")),
+    Option("x11", N_("X11"), "bool", False, hint=N_("Forward X11")),
     Option("command", N_("Remote command")),
     EXTRA,
 )
@@ -348,7 +348,7 @@ class RDP(Protocol):
         Option("domain", N_("Domain")),
         Option("size", N_("Resolution")),
         Option("fullscreen", N_("Full screen"), "bool", False),
-        Option("ignore_cert", N_("Ignore certificate errors"), "bool", False),
+        Option("ignore_cert", N_("Certificates"), "bool", False, hint=N_("Ignore certificate errors")),
         Option("alt_host", N_("Alternate host")),
         EXTRA,
     )
@@ -625,7 +625,7 @@ class Custom(Protocol):
     default_port = 0
     options = (
         Option("command", N_("Command ({host}, {port}, {user})")),
-        Option("terminal", N_("Run in terminal"), "bool", False),
+        Option("terminal", N_("Terminal"), "bool", False, hint=N_("Run in terminal")),
     )
 
     def client(self, settings):
@@ -656,4 +656,7 @@ class Custom(Protocol):
 
 
 def default_for_os(os_name: str) -> str:
-    return {"windows": "rdp", "macos": "vnc", "container": "docker"}.get(os_name, "ssh")
+    from ..distro import family, is_windows
+    if is_windows(os_name):
+        return "rdp"
+    return {"macos": "vnc", "container": "docker"}.get(family(os_name) if os_name else os_name, "ssh")

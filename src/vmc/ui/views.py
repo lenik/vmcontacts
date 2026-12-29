@@ -8,6 +8,7 @@ import wx.dataview as dv
 
 from .. import geoip, protocols
 from ..i18n import N_, _
+from ..model import OFFLINE, STOPPED
 from . import icons, theme
 from .common import STATE_COLORS, as_icon, fmt_time, group_bitmap, os_label, state_label
 from .widgets import tag_color
@@ -65,7 +66,7 @@ class ContactModel(dv.DataViewIndexListModel):
         key = COLUMNS[col][0]
         if key == "name":
             icon = wx.Icon()
-            icon.CopyFromBitmap(o.icons.contact(c, 20))
+            icon.CopyFromBitmap(o.icons.contact(c, 20, o.state_of(c)))
             label = ("★ " if c.favorite else "") + c.name
             return dv.DataViewIconText(label, icon)
         if key == "state":
@@ -76,14 +77,14 @@ class ContactModel(dv.DataViewIndexListModel):
             e = c.primary
             return dv.DataViewIconText(endpoint_text(o.store, c), as_icon(icons.endpoint(e)) if e else wx.NullIcon)
         if key == "public_ip":
-            ip = geoip.public_ip(c)
+            ip = geoip.public_ip_text(c)
             return dv.DataViewIconText(ip, icons.icon("world") if ip else wx.NullIcon)
         if key == "region":
             g = c.geo or {}
             text = ", ".join(dict.fromkeys(v for v in (g.get("country"), g.get("city") or g.get("region")) if v))
             return dv.DataViewIconText(text, icons.icon("map-pin") if text else wx.NullIcon)
         if key == "os":
-            return dv.DataViewIconText(os_label(c.os), icons.icon(icons.OS.get(c.os, "device-desktop")))
+            return dv.DataViewIconText(os_label(c.os), as_icon(icons.os_bitmap(c.os)))
         if key == "group":
             g = o.store.groups.get(c.group)
             return dv.DataViewIconText(o.store.group_path(c.group), as_icon(group_bitmap(g)) if g else wx.NullIcon)
@@ -103,8 +104,12 @@ class ContactModel(dv.DataViewIndexListModel):
         if row >= len(self.rows):
             return False
         c = self.rows[row]
-        if c.stale:
+        st = self.owner.state_of(c)
+        if c.stale or st == STOPPED:
             attr.SetColour(wx.Colour("#999999"))
+            return True
+        if st == OFFLINE:
+            attr.SetColour(wx.Colour("#b0b0b0"))
             return True
         if COLUMNS[col][0] == "state":
             attr.SetColour(wx.Colour(STATE_COLORS.get(self.owner.state_of(c), "#999999")))
@@ -131,6 +136,8 @@ class ListView(dv.DataViewCtrl):
         self.Bind(dv.EVT_DATAVIEW_COLUMN_HEADER_CLICK, self._sort)
         self.Bind(wx.EVT_KEY_DOWN, owner.on_key)
         self.GetMainWindow().Bind(wx.EVT_KEY_DOWN, owner.on_key)
+        self.Bind(wx.EVT_CHAR, owner.on_char)
+        self.GetMainWindow().Bind(wx.EVT_CHAR, owner.on_char)
 
     def _sort(self, e) -> None:
         col = e.GetDataViewColumn()
@@ -205,6 +212,7 @@ class IconView(wx.ScrolledWindow):
         self.Bind(wx.EVT_LEFT_DCLICK, self._dclick)
         self.Bind(wx.EVT_RIGHT_DOWN, self._right)
         self.Bind(wx.EVT_KEY_DOWN, self._key)
+        self.Bind(wx.EVT_CHAR, self.owner.on_char)
 
     def cols(self) -> int:
         return max(1, (self.GetClientSize().width - 8) // self.W)
@@ -227,6 +235,14 @@ class IconView(wx.ScrolledWindow):
 
     def select(self, ids) -> None:
         self.sel = set(ids)
+        for i, c in enumerate(self.rows):
+            if c.id in self.sel:
+                top = (i // self.cols()) * self.H
+                _x, vy = self.GetViewStart()
+                vh = self.GetClientSize().height
+                if top < vy * 20 or top + self.H > vy * 20 + vh:
+                    self.Scroll(0, max(0, (top - vh // 2) // 20))
+                break
         self.Refresh()
 
     def selection(self) -> list:
@@ -332,11 +348,8 @@ class IconView(wx.ScrolledWindow):
                 dc.SetBrush(wx.Brush(hl))
                 dc.DrawRoundedRectangle(x + 2, y + 2, self.W - 4, self.H - 4, 8)
             ix, iy = x + (self.W - self.ICON) // 2, y + 10
-            dc.DrawBitmap(self.owner.icons.contact(c, self.ICON), ix, iy, True)
             st = self.owner.state_of(c)
-            dc.SetPen(wx.Pen(bg, 2))
-            dc.SetBrush(wx.Brush(wx.Colour(STATE_COLORS.get(st, "#999999"))))
-            dc.DrawCircle(ix + self.ICON - 4, iy + self.ICON - 4, 7)
+            dc.DrawBitmap(self.owner.icons.contact(c, self.ICON, st), ix, iy, True)
             if c.favorite:
                 dc.DrawBitmap(icons.bitmap("star-filled", 16, "#f2b01e"), ix - 16, iy - 2, True)
             if c.primary:
@@ -351,8 +364,8 @@ class IconView(wx.ScrolledWindow):
             sub = state_label(st)
             if e and e.host:
                 sub = f"{e.host}:{e.port}" if e.port else e.host
-            ip = geoip.public_ip(c)
-            if ip and e and e.host != ip and not e.options.get("fallback"):
+            ip = geoip.public_ip_text(c)
+            if ip and e and e.host not in geoip.public_ips(c) and not e.options.get("fallback"):
                 sub = ip
             sub = wx.Control.Ellipsize(sub, dc, wx.ELLIPSIZE_END, self.W - 12)
             tw = dc.GetTextExtent(sub).width

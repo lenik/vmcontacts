@@ -323,6 +323,8 @@ class PropertiesDialog(wx.Dialog):
         close = icons.decorate(wx.Button(self, wx.ID_CANCEL, _("Close")), "x")
         root.Add(close, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
         self.SetSizer(root)
+        from .common import escape_closes
+        escape_closes(self)
 
 
 class TextDialog(wx.Dialog):
@@ -340,6 +342,8 @@ class TextDialog(wx.Dialog):
             row.Add(icons.decorate(wx.Button(self, wx.ID_OK, _("Save")), "device-floppy"))
         root.Add(row, 0, wx.EXPAND | wx.ALL, 8)
         self.SetSizer(root)
+        from .common import escape_closes
+        escape_closes(self)
 
 
 def hexdump(data: bytes) -> str:

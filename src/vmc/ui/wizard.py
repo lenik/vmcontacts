@@ -10,7 +10,7 @@ from ..i18n import _
 from ..model import ProviderAccount
 from . import icons
 from .common import (STATE_COLORS, Choice, Form, IconChoice, OptionForm, SecretField, background, dialog_buttons,
-                     error, group_choice, group_items, guarded, os_label, proto_choice, proto_label, state_label)
+                     checkbox, error, group_choice, group_items, guarded, os_label, proto_choice, proto_label, state_label)
 from .editor import ManagerDialog
 
 
@@ -45,7 +45,7 @@ class AccountDialog(wx.Dialog):
         self.group = form2.row(_("Target group"), group_choice(self, app.store, group_items(app.store), a.group))
         self.address = form2.row(_("Address"), Choice(self, address_items(), a.address))
         self.protocol = form2.row(_("Protocol"), proto_choice(self, protocol_items(), a.protocol))
-        self.auto = form2.row(_("Automatic sync"), wx.CheckBox(self))
+        self.auto = form2.row(_("Automatic sync"), checkbox(self), _("Refresh imported machines"))
         self.auto.SetValue(a.auto_sync)
         root.Add(form2, 0, wx.EXPAND | wx.ALL, 12)
         dialog_buttons(self, root)
@@ -117,6 +117,8 @@ class ImportDialog(wx.Dialog):
         row.Add(self.ok)
         root.Add(row, 0, wx.EXPAND | wx.ALL, 10)
         self.SetSizer(root)
+        from .common import escape_closes
+        escape_closes(self)
         guarded(self, self._ok)
         self._load()
 
@@ -142,7 +144,7 @@ class ImportDialog(wx.Dialog):
         self.list.DeleteAllItems()
         existing = {c.external_id for c in self.app.store.contacts.values() if c.provider == self.account.id}
         for i, m in enumerate(machines):
-            self.list.InsertItem(i, m.name, self.images.get(icons.OS.get(m.os, "server"), STATE_COLORS.get(m.state)))
+            self.list.InsertItem(i, m.name, self.images.get(m.os or "server", STATE_COLORS.get(m.state)))
             for col, v in enumerate((state_label(m.state), os_label(m.os), m.public, m.private,
                                      _("Yes") if m.external_id in existing else ""), start=1):
                 self.list.SetItem(i, col, v)
@@ -156,6 +158,7 @@ class ImportDialog(wx.Dialog):
         chosen = {m.external_id for i, m in enumerate(self.machines) if self.list.IsItemChecked(i)}
         self.app.store.save("accounts", a)
         self.result = importer.apply(self.app, a, self.machines, chosen)
+        self.app.worker.run(importer.refresh_os, self.app, None, True)
 
 
 class AccountsDialog(ManagerDialog):

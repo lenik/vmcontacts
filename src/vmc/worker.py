@@ -28,19 +28,18 @@ class Worker:
         return fut
 
     def stop(self) -> None:
-        if not self.loop.is_running():
-            return
+        if self.loop.is_running():
+            async def _drain() -> None:
+                tasks = [t for t in asyncio.all_tasks(self.loop) if t is not asyncio.current_task()]
+                for task in tasks:
+                    task.cancel()
+                if tasks:
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                self.loop.stop()
 
-        async def cancel():
-            tasks = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
-            for t in tasks:
-                t.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-
+            asyncio.run_coroutine_threadsafe(_drain(), self.loop)
+            self.thread.join(1)
         try:
-            self.submit(cancel()).result(5)
-        except Exception:
-            pass
-        self.loop.call_soon_threadsafe(self.loop.stop)
-        self.thread.join(5)
-        self.pool.shutdown(wait=False)
+            self.pool.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            self.pool.shutdown(wait=False)

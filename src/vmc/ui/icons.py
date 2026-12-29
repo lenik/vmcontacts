@@ -56,7 +56,11 @@ def bitmap(name: str, size: int = 16, color=None) -> wx.Bitmap:
         try:
             svg = (_DIR / f"{name}.svg").read_text(encoding="utf-8")
         except OSError:
-            svg = ""
+            try:
+                from ..app import resource_dir
+                svg = (resource_dir() / f"{name}.svg").read_text(encoding="utf-8")
+            except OSError:
+                svg = ""
         _SVG[name] = svg
     bmp = None
     if svg and hasattr(wx, "BitmapBundle"):
@@ -72,6 +76,17 @@ def icon(name: str, size: int = 16, color=None) -> wx.Icon:
     i = wx.Icon()
     i.CopyFromBitmap(bitmap(name, size, color))
     return i
+
+
+def os_bitmap(os_name: str, size: int = 16) -> wx.Bitmap:
+    from ..app import resource_dir
+
+    path = resource_dir() / f"{os_name}.svg"
+    if path.is_file() and hasattr(wx, "BitmapBundle"):
+        bmp = wx.BitmapBundle.FromSVGFile(str(path), wx.Size(size, size)).GetBitmap(wx.Size(size, size))
+        if bmp and bmp.IsOk():
+            return bmp
+    return bitmap(OS.get(os_name, "device-desktop"), size)
 
 
 def protocol(pid: str, size: int = 16) -> wx.Bitmap:
@@ -150,7 +165,8 @@ class ImageSet:
         key = (name, _hex(color))
         i = self.index.get(key)
         if i is None:
-            i = self.index[key] = self.list.Add(bitmap(name, self.size, color))
+            bmp = os_bitmap(name, self.size) if name and (resource_dir() / f"{name}.svg").is_file() else bitmap(name, self.size, color)
+            i = self.index[key] = self.list.Add(bmp)
         return i
 
     def add(self, key, bmp) -> int:

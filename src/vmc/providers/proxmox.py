@@ -15,7 +15,7 @@ from urllib import error, parse, request
 from .. import protocols
 from ..i18n import N_, _
 from ..model import Hop, Option, Route, VmcError
-from . import Machine, Provider, guess_os, norm_state, register
+from . import Machine, Provider, guess_os, ip_metadata, norm_state, register, uniq_ips
 
 log = logging.getLogger(__name__)
 
@@ -77,7 +77,7 @@ def agent_on(v):
     first = v.split(",")[0]
     return first in ("1", "enabled=1")
 
-res = [r for r in pvesh("/cluster/resources", "--type", "vm", timeout=30) or [] if not r.get("template")]
+res = pvesh("/cluster/resources", "--type", "vm", timeout=30) or []
 neigh = {}
 try:
     out = subprocess.run(["ip", "-4", "-j", "neigh"], capture_output=True, timeout=5).stdout
@@ -110,13 +110,17 @@ json.dump({"items": items, "neigh": neigh}, sys.stdout)
 '''
 
 
-def config_ip(cfg: dict) -> str:
+def config_ips(cfg: dict) -> list:
+    ips = []
     for key in sorted(cfg):
         if key.startswith("ipconfig") or key.startswith("net"):
-            m = re.search(r"(?:^|,)ip=([0-9.]+)", str(cfg[key]))
-            if m:
-                return m.group(1)
-    return ""
+            ips += re.findall(r"(?:^|,)ip=([0-9a-fA-F:.]+)", str(cfg[key]))
+    return uniq_ips(ip for ip in ips if ip not in ("dhcp", "auto"))
+
+
+def config_ip(cfg: dict) -> str:
+    ips = config_ips(cfg)
+    return ips[0] if ips else ""
 
 
 def config_macs(cfg: dict) -> list:
@@ -134,22 +138,38 @@ def agent_enabled(cfg: dict) -> bool:
     return first in ("1", "enabled=1")
 
 
-def agent_ip(data, macs=()) -> str:
+def agent_ips(data, macs=()) -> list:
     nics = [n for n in (data or {}).get("result", []) if n.get("name") != "lo"]
     nics.sort(key=lambda n: (n.get("hardware-address") or "").lower() not in macs)
+    ips = []
     for nic in nics:
         for a in nic.get("ip-addresses", []):
             ip = a.get("ip-address", "")
-            if a.get("ip-address-type") == "ipv4" and not ip.startswith(("127.", "169.254.")):
-                return ip
-    return ""
+            kind = a.get("ip-address-type")
+            if kind in ("ipv4", "ipv6") and ip and not ip.startswith(("127.", "169.254.", "::1", "fe80:")):
+                ips.append(ip)
+    return uniq_ips(ips)
+
+
+def agent_ip(data, macs=()) -> str:
+    ips = agent_ips(data, macs)
+    return next((ip for ip in ips if ":" not in ip), ips[0] if ips else "")
+
+
+def lxc_ips(data) -> list:
+    ips = []
+    for nic in data or []:
+        if nic.get("name") == "lo":
+            continue
+        for key in ("inet", "inet6"):
+            if nic.get(key):
+                ips.append(str(nic[key]).split("/")[0])
+    return uniq_ips(ips)
 
 
 def lxc_ip(data) -> str:
-    for nic in data or []:
-        if nic.get("name") != "lo" and nic.get("inet"):
-            return nic["inet"].split("/")[0]
-    return ""
+    ips = lxc_ips(data)
+    return next((ip for ip in ips if ":" not in ip), ips[0] if ips else "")
 
 
 @register
@@ -159,14 +179,14 @@ class Proxmox(Provider):
     options = (
         Option("url", N_("API URL"), "str", "https://localhost:8006"),
         Option("token_id", N_("API token ID")),
-        Option("verify", N_("Verify TLS certificate"), "bool", True),
+        Option("verify", N_("TLS certificate"), "bool", True, hint=N_("Verify TLS certificate")),
         Option("ca_file", N_("CA certificate file")),
         Option("host", N_("SSH host contact"), "contact"),
-        Option("sudo", N_("Use sudo"), "bool", False),
-        Option("via_host", N_("Connect to guests through the SSH host"), "bool", True),
-        Option("portmap", N_("Connect through host port mapping (22xxx SSH, 23xxx RDP)"), "bool", False),
+        Option("sudo", N_("sudo"), "bool", False, hint=N_("Use sudo")),
+        Option("via_host", N_("SSH relayed"), "bool", True, hint=N_("Connect to guest through the SSH host")),
+        Option("portmap", N_("Port mappings"), "bool", False, hint=N_("Connect through host port mapping")),
         Option("portmap_host", N_("Port mapping host")),
-        Option("vnc", N_("Add a TigerVNC connection for each guest"), "bool", False),
+        Option("vnc", N_("TigerVNC connection"), "bool", False, hint=N_("Add for each guest")),
         Option("user", N_("Default user")),
     )
     secret_label = N_("API token secret")
@@ -269,7 +289,7 @@ class Proxmox(Provider):
             return self._ssh_call(path, method, timeout)
 
     def _resources(self) -> list:
-        return [r for r in self._call("/cluster/resources?type=vm") or [] if not r.get("template")]
+        return list(self._call("/cluster/resources?type=vm") or [])
 
     def status(self):
         return {f"{r['type']}/{r['node']}/{r['vmid']}": norm_state(r.get("status", "")) for r in self._resources()}
@@ -291,13 +311,13 @@ class Proxmox(Provider):
                 return r.id
         return store.save("routes", Route(name=name, hops=hops)).id
 
-    def _machine(self, r: dict, cfg: dict, ip: str, route: str = "") -> Machine:
+    def _machine(self, r: dict, cfg: dict, ip: str, route: str = "", ips=None) -> Machine:
         kind, node, vmid = r["type"], r["node"], r["vmid"]
         tags = [t for t in re.split(r"[;,]", r.get("tags", "") or cfg.get("tags", "") or "") if t]
         return Machine(
             external_id=f"{kind}/{node}/{vmid}",
             name=r.get("name") or str(vmid),
-            os="windows" if cfg.get("ostype") in ("w2k", "w2k3", "w2k8", "wxp", "wvista") else guess_os(cfg.get("ostype")),
+            os="windows" if cfg.get("ostype") in ("w2k", "w2k3", "w2k8", "wxp", "wvista", "win10", "win11") else guess_os(cfg.get("ostype"), r.get("name")),
             state=norm_state(r.get("status", "")),
             private=ip,
             user=self.opt("user") or cfg.get("ciuser") or "",
@@ -305,14 +325,16 @@ class Proxmox(Provider):
             tags=tags,
             route=route,
             salt=str(vmid),
+            template=bool(r.get("template")),
             metadata={"vmid": str(vmid), "node": node, "type": kind,
+                      "template": "1" if r.get("template") else "",
                       "ostype": cfg.get("ostype", ""),
                       "cpus": str(r.get("maxcpu", "")),
                       "memory_mb": str(int(r.get("maxmem", 0)) // (1024 * 1024)),
                       "disk_gb": str(round(int(r.get("maxdisk", 0)) / (1 << 30), 1)) if r.get("maxdisk") else "",
-                      "private_ip": ip,
                       "mac": (config_macs(cfg) or [""])[0],
-                      "bridge": (re.search(r"(?:^|,)bridge=([^,]+)", str(cfg.get("net0", ""))) or [None, ""])[1]},
+                      "bridge": (re.search(r"(?:^|,)bridge=([^,]+)", str(cfg.get("net0", ""))) or [None, ""])[1],
+                      **ip_metadata([], uniq_ips(ips or [], [ip] if ip else []))},
         )
 
     def _known_ip(self, r: dict) -> str:
@@ -390,7 +412,8 @@ class Proxmox(Provider):
             r = item["resource"]
             cfg = item.get("config", {})
             macs = config_macs(cfg)
-            ip = config_ip(cfg) or agent_ip(item.get("agent"), macs) or lxc_ip(item.get("interfaces"))
+            found = uniq_ips(config_ips(cfg), agent_ips(item.get("agent"), macs), lxc_ips(item.get("interfaces")))
+            ip = found[0] if found else ""
             if not ip:
                 if neigh is None:
                     ip = self._known_ip(r)
@@ -398,7 +421,8 @@ class Proxmox(Provider):
                         neigh = self._neighbors()
                 if not ip and neigh:
                     ip = next((neigh[m] for m in macs if m in neigh), "")
-            m = self._machine(r, cfg, ip, route)
+            found = uniq_ips(found, [ip] if ip else [])
+            m = self._machine(r, cfg, ip, route, found)
             vmid = int(r["vmid"])
             ports = portmap(vmid) if map_host else {}
             if ports:

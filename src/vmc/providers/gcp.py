@@ -15,7 +15,8 @@ from .. import protocols
 from .. import validate as V
 from ..i18n import N_, _
 from ..model import STOPPED, Hop, Option, Route, VmcError
-from . import Machine, Provider, guess_os, local, norm_state, register
+from . import Machine, Provider, guess_os, ip_metadata, local, norm_state, register, uniq_ips
+from ..distro import is_windows
 
 API = "https://compute.googleapis.com/compute/v1"
 SCOPE = "https://www.googleapis.com/auth/compute"
@@ -32,9 +33,22 @@ def parse(instances: list, project: str = "") -> list:
         name = i.get("name") or iid
         zone = _tail(i.get("zone"))
         nics = i.get("networkInterfaces") or []
-        ips = [a["natIP"] for n in nics for a in n.get("accessConfigs") or [] if a.get("natIP")]
-        private = nics[0].get("networkIP", "") if nics else ""
+        ips = uniq_ips(
+            [a.get("natIP") for n in nics for a in n.get("accessConfigs") or []],
+            [a.get("externalIpv6") for n in nics for a in n.get("ipv6AccessConfigs") or []],
+            [n.get("ipv6Address") for n in nics],
+        )
+        privates = uniq_ips([n.get("networkIP") for n in nics])
+        private = privates[0] if privates else ""
         licenses = [_tail(x) for d in i.get("disks") or [] for x in d.get("licenses") or []]
+        sources = []
+        for d in i.get("disks") or []:
+            src = d.get("sourceImage") or (d.get("initializeParams") or {}).get("sourceImage") or ""
+            if src:
+                sources.append(_tail(src))
+            if d.get("licenses"):
+                sources += [_tail(x) for x in d.get("licenses") or []]
+        image_name = sources[0] if sources else (licenses[0] if licenses else "")
         status = i.get("status", "")
         state = STOPPED if status.upper() in ("TERMINATED", "SUSPENDED") else norm_state(status)
         tags = [f"{k}={v}" if v else k for k, v in (i.get("labels") or {}).items() if not k.startswith("goog-")]
@@ -42,7 +56,7 @@ def parse(instances: list, project: str = "") -> list:
         out.append(Machine(
             external_id=iid,
             name=name,
-            os=guess_os(*licenses),
+            os=guess_os(image_name, *sources, *licenses, name),
             state=state,
             public=ips[0] if ips else "",
             private=private,
@@ -56,10 +70,8 @@ def parse(instances: list, project: str = "") -> list:
                 "project": project,
                 "region": zone.rsplit("-", 1)[0] if zone else "",
                 "zone": zone,
-                "image": licenses[0] if licenses else "",
-                "private_ip": private,
-                "public_ip": ips[0] if ips else "",
-                "public_ips": ",".join(ips) if len(ips) > 1 else "",
+                "image": image_name,
+                **ip_metadata(ips, privates),
             },
         ))
     return out
@@ -75,7 +87,7 @@ class GCP(Provider):
         Option("credentials", N_("Service account key file")),
         Option("proxy", N_("Proxy")),
         Option("ssh_host", N_("SSH host for gcloud")),
-        Option("vnc", N_("Add a TigerVNC connection through SSH"), "bool", False),
+        Option("vnc", N_("TigerVNC connection"), "bool", False, hint=N_("Add through SSH")),
         Option("user", N_("Default user")),
     )
     actions = ("start", "stop", "reboot")
@@ -191,7 +203,7 @@ class GCP(Provider):
         local.annotate("gcp", ms)
         if self.opt("vnc", False):
             for m in ms:
-                if m.os != "windows" and m.address(self.account.address):
+                if not is_windows(m.os) and m.address(self.account.address):
                     m.extra.append({"protocol": "tigervnc", "host": "127.0.0.1", "port": 5900, "user": m.user,
                                     "route": self._tunnel(m), "options": {"provider_extra": "vnc"},
                                     "label": "VNC"})

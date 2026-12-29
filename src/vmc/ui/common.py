@@ -11,6 +11,8 @@ import wx.adv
 
 from ..app import resource_dir
 from ..i18n import N_, _
+from ..distro import family as os_family
+from ..distro import label as distro_label
 from ..model import CONNECTED, OFFLINE, ONLINE, STOPPED, UNKNOWN, VmcError
 
 STATE_COLORS = {
@@ -44,7 +46,9 @@ def state_label(s: str) -> str:
 
 
 def os_label(s: str) -> str:
-    return _(OS_LABELS.get(s, s))
+    if s in OS_LABELS:
+        return _(OS_LABELS[s])
+    return distro_label(s)
 
 
 def proto_label(p) -> str:
@@ -145,16 +149,42 @@ class Icons:
         self.cache[key] = bmp
         return bmp
 
-    def contact(self, c, size: int) -> wx.Bitmap:
-        return self.bitmap(c.icon or self.auto(c), c.os, size)
+    def contact(self, c, size: int, state: str = "") -> wx.Bitmap:
+        bmp = self.bitmap(c.icon or self.auto(c), c.os, size)
+        return tint_state(bmp, state)
 
     def auto(self, c) -> str:
-        if c.os == "linux":
-            name = c.name.lower()
-            for distro in ("debian", "ubuntu"):
-                if distro in name:
-                    return f"builtin:{distro}"
+        if c.os and c.os not in ("linux", "other", ""):
+            if (self.dir / f"{c.os}.svg").is_file():
+                return f"builtin:{c.os}"
+        name = (c.name or "").lower()
+        from ..distro import identify
+        meta = c.metadata or {}
+        guessed = identify(c.os, name, meta.get("image"), meta.get("image_name"), meta.get("os_release"))
+        if guessed and (self.dir / f"{guessed}.svg").is_file():
+            return f"builtin:{guessed}"
         return ""
+
+
+def tint_state(bmp: wx.Bitmap, state: str) -> wx.Bitmap:
+    """Gray stopped contacts and fade offline ones."""
+    from ..model import OFFLINE, STOPPED
+
+    if not bmp or not bmp.IsOk() or state not in (STOPPED, OFFLINE):
+        return bmp
+    img = bmp.ConvertToImage()
+    if not img.IsOk():
+        return bmp
+    if state == STOPPED:
+        img = img.ConvertToGreyscale()
+    if state == OFFLINE:
+        if not img.HasAlpha():
+            img.InitAlpha()
+        for y in range(img.GetHeight()):
+            for x in range(img.GetWidth()):
+                img.SetAlpha(x, y, img.GetAlpha(x, y) // 2)
+    out = wx.Bitmap(img)
+    return out if out.IsOk() else bmp
 
 
 class Choice(wx.Choice):
@@ -216,7 +246,7 @@ def proto_choice(parent, items, value):
 def os_choice(parent, items, value):
     from . import icons
 
-    return IconChoice(parent, [(v, l, icons.bitmap(icons.OS.get(v, "adjustments-horizontal")))
+    return IconChoice(parent, [(v, l, icons.os_bitmap(v))
                                for v, l in items], value)
 
 
@@ -243,11 +273,19 @@ class Form(wx.FlexGridSizer):
         self.parent = parent
         self.AddGrowableCol(1, 1)
 
-    def row(self, label: str, ctrl):
+    def row(self, label: str, ctrl, hint: str = ""):
         text = wx.StaticText(self.parent, label=label)
         text.SetMinSize((max(130, text.GetBestSize().width), -1))
         self.Add(text, 0, wx.ALIGN_CENTER_VERTICAL)
-        self.Add(ctrl, 1, wx.EXPAND)
+        if isinstance(ctrl, wx.CheckBox) or hint:
+            box = wx.BoxSizer(wx.HORIZONTAL)
+            box.Add(ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
+            if hint:
+                cap = wx.StaticText(self.parent, label=hint)
+                box.Add(cap, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 8)
+            self.Add(box, 1, wx.ALIGN_CENTER_VERTICAL | wx.EXPAND)
+        else:
+            self.Add(ctrl, 1, wx.EXPAND)
         return ctrl
 
     def text(self, label: str, value: str = "", style: int = 0):
@@ -271,7 +309,7 @@ class OptionForm(wx.Panel):
         for o in options:
             v = values.get(o.key, o.default)
             if o.kind == "bool":
-                ctrl = wx.CheckBox(self)
+                ctrl = checkbox(self)
                 ctrl.SetValue(bool(v))
             elif o.kind == "choice":
                 ctrl = Choice(self, [(c, c) for c in o.choices], v)
@@ -281,10 +319,10 @@ class OptionForm(wx.Panel):
                      if any(e.protocol == "ssh" for e in c.endpoints)), key=lambda x: x[1].lower())
                 ctrl = Choice(self, items, v)
             elif o.kind == "int":
-                ctrl = wx.SpinCtrl(self, min=0, max=1000000, initial=int(v or 0))
+                ctrl = spin(self, 0, 1000000, int(v or 0))
             else:
                 ctrl = wx.TextCtrl(self, value=str(v or ""))
-            form.row(_(o.label), ctrl)
+            form.row(_(o.label), ctrl, _(o.hint) if getattr(o, "hint", "") else "")
             self.fields.append((o, ctrl))
         self.sizer.Add(form, 1, wx.EXPAND)
         self.Layout()
@@ -344,9 +382,45 @@ class SecretField(wx.Panel):
         return "" if self.cleared else self.ref
 
 
+def escape_closes(dlg) -> None:
+    """Close a dialog when the user presses Escape."""
+
+    def on_char(e):
+        if e.GetKeyCode() == wx.WXK_ESCAPE:
+            if dlg.IsModal():
+                code = dlg.GetEscapeId() if hasattr(dlg, "GetEscapeId") else wx.ID_CANCEL
+                if code in (wx.ID_NONE, 0, None):
+                    code = wx.ID_CANCEL
+                dlg.EndModal(code)
+            else:
+                dlg.Close()
+            return
+        e.Skip()
+
+    dlg.Bind(wx.EVT_CHAR_HOOK, on_char)
+
+
+def checkbox(parent, label: str = "") -> wx.CheckBox:
+    ctrl = wx.CheckBox(parent, label=label)
+    best = ctrl.GetBestSize()
+    width, height = max(best.width, 24), max(best.height, 24)
+    ctrl.SetMinSize((width, height))
+    if not label:
+        ctrl.SetMaxSize((width, height))
+    return ctrl
+
+
+def spin(parent, minimum: int, maximum: int, initial: int) -> wx.SpinCtrl:
+    ctrl = wx.SpinCtrl(parent, min=minimum, max=maximum, initial=int(initial))
+    best = ctrl.GetBestSize()
+    ctrl.SetMinSize((max(best.width, 140), max(best.height, 28)))
+    return ctrl
+
+
 def dialog_buttons(dlg, sizer) -> None:
     from . import icons
 
+    escape_closes(dlg)
     btns = dlg.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
     for bid, name in ((wx.ID_OK, "check"), (wx.ID_CANCEL, "x")):
         b = dlg.FindWindow(bid)

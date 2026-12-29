@@ -9,7 +9,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-OS_TYPES = ("linux", "windows", "macos", "bsd", "container", "other")
+from .distro import OS_TYPES
+
 GROUP_KINDS = ("folder", "site", "datacenter", "rack", "cluster", "cloud", "network", "environment",
                "project", "team", "service")
 GROUP_SORTS = ("", "name", "state", "os", "last_used", "latency")
@@ -44,6 +45,7 @@ class Option:
     kind: str = "str"  # str, int, bool, choice, secret, contact
     default: Any = ""
     choices: tuple = ()
+    hint: str = ""
 
 
 @dataclass
@@ -262,4 +264,9 @@ DEFAULT_SETTINGS = {
     "kdp_passphrase": "",
     "kdp_master": "",
     "kdp_login": "bot",
+    "cloud_url": "",
+    "cloud_key": "",
+    "cloud_rev": 0,
+    "cloud_hash": "",
+    "cloud_insecure": True,
 }

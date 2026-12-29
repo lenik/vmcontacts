@@ -189,7 +189,7 @@ def annotate(kind: str, machines: list) -> None:
         host = p.get("resolve", "")
         ip = resolve(host) if host else ""
         for m in machines:
-            ips = [m.public] + [x for x in m.metadata.get("public_ips", "").split(",") if x]
+            ips = [m.public] + [x for x in (m.metadata.get("public_ips", "") + "," + m.metadata.get("ips", "")).split(",") if x]
             nics = m.metadata.get("nics", "").split(",")
             if not ((p.get("instance") and p["instance"] == m.external_id) or (p.get("nic") and p["nic"] in nics)
                     or (ip and ip in ips)):
