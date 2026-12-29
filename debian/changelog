@@ -37,6 +37,7 @@ vmcontacts (0.1.0) unstable; urgency=medium
   * Port recent desktop contact updates to the mobile app.
   * List every public address of a machine on each matching contact
     after refresh.
+  * Ignore generated files in the cloud backend and mobile trees.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 29 Dec 2026 03:34:44 +0800
 
