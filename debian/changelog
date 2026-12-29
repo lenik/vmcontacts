@@ -38,6 +38,8 @@ vmcontacts (0.1.0) unstable; urgency=medium
   * List every public address of a machine on each matching contact
     after refresh.
   * Ignore generated files in the cloud backend and mobile trees.
+  * Build without zfr on PATH and keep local build output out of the
+    source package.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 29 Dec 2026 03:34:44 +0800
 

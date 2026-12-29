@@ -866,7 +866,8 @@ class PlatTests(unittest.TestCase):
         self.assertTrue(plat.hosts_file().endswith("hosts"))
         with mock.patch.object(plat, "WINDOWS", True):
             self.assertEqual(plat.local_path(r"C:\Users\a\file"), "C:/Users/a/file")
-        with mock.patch.object(plat, "WINDOWS", True), mock.patch.dict(os.environ, {"APPDATA": str(Path("/app"))},
+        with mock.patch.object(plat, "WINDOWS", True), mock.patch.dict(os.environ, {"APPDATA": str(Path("/app")),
+                                                                      "XDG_DATA_HOME": ""},
                                                                       clear=False):
             self.assertEqual(plat.data_home(), Path("/app"))
 

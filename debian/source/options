@@ -1,0 +1,15 @@
+tar-ignore = .git
+tar-ignore = .dart_tool
+tar-ignore = .gradle
+tar-ignore = .idea
+tar-ignore = .vibe
+tar-ignore = .flutter-plugins-dependencies
+tar-ignore = .vmc-bind.stamp
+tar-ignore = __pycache__
+tar-ignore = node_modules
+tar-ignore = flutter-maven
+tar-ignore = ephemeral
+tar-ignore = dist
+tar-ignore = build
+tar-ignore = packaging/win32/mingw/stage
+tar-ignore = packaging/win32/mingw/out

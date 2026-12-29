@@ -21,7 +21,7 @@ FLUTTER_MAVEN := app/android/flutter-maven
 
 export ANDROID_HOME ANDROID_NDK_HOME JAVA_HOME
 
-.PHONY: test bind bind-release apk apk-only flutter-apk seed-flutter-maven install clean-bind ios gomobile
+.PHONY: test bind bind-release apk apk-only flutter-apk release-apk seed-flutter-maven install clean-bind ios gomobile
 
 test:
 	cd core && go test ./...
@@ -55,6 +55,9 @@ seed-flutter-maven:
 
 flutter-apk: seed-flutter-maven
 	cd app && $(FLUTTER) build apk --debug --target-platform $(APK_PLATFORM)
+
+release-apk: seed-flutter-maven
+	cd app && $(FLUTTER) build apk --release --target-platform $(APK_PLATFORM)
 
 install: flutter-apk
 	adb install -r app/build/app/outputs/flutter-apk/app-debug.apk
