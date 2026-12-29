@@ -51,12 +51,14 @@ class Contact {
     this.geo = const {},
     this.tags = const [],
     this.endpoints = const [],
+    this.metadata = const {},
   });
 
   final String id, name, description, os, group, state, publicIP;
   final bool favorite, template, stale;
   final double latency;
   final Map<String, String> geo;
+  final Map<String, String> metadata;
   final List<String> tags;
   final List<Endpoint> endpoints;
 
@@ -75,6 +77,9 @@ class Contact {
         geo: {
           for (final e in (j['geo'] as Map? ?? {}).entries) e.key.toString(): '${e.value}',
         },
+        metadata: {
+          for (final e in (j['metadata'] as Map? ?? {}).entries) e.key.toString(): '${e.value}',
+        },
         tags: [for (final t in j['tags'] as List? ?? []) t.toString()],
         endpoints: [
           for (final e in j['endpoints'] as List? ?? [])
@@ -83,6 +88,20 @@ class Contact {
       );
 
   String get region => geo['city'] ?? geo['region'] ?? geo['country'] ?? '';
+
+  String get publicIPs {
+    final found = <String>[];
+    void add(String raw) {
+      for (final part in raw.split(RegExp(r'[,;\s]+'))) {
+        final ip = part.trim();
+        if (ip.isNotEmpty && !found.contains(ip)) found.add(ip);
+      }
+    }
+    add(metadata['public_ips'] ?? '');
+    add(publicIP);
+    add(metadata['public_ip'] ?? '');
+    return found.join(', ');
+  }
 }
 
 class Group {

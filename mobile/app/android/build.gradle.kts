@@ -1,5 +1,13 @@
+// Engine jars are ~100MB each. storage.googleapis.com is only a few KB/s
+// here, and Gradle re-fetches them when the repository URL changes. Prefer
+// copies already in the local Gradle cache (see seed-flutter-maven).
+val flutterEngineMaven = rootProject.layout.projectDirectory.dir("flutter-maven").asFile
+
 allprojects {
     repositories {
+        if (flutterEngineMaven.isDirectory) {
+            maven { url = uri(flutterEngineMaven) }
+        }
         google()
         mavenCentral()
     }

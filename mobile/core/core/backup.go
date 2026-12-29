@@ -126,7 +126,8 @@ func (a *App) importBackup(raw []byte) (int, error) {
 		}
 		for k, v := range b.Settings {
 			switch k {
-			case "view", "theme", "language", "interval", "kdp_passphrase", "kdp_master":
+			case "view", "theme", "language", "interval", "kdp_passphrase", "kdp_master",
+				"cloud_url", "cloud_key", "cloud_rev", "cloud_hash", "cloud_insecure":
 				continue
 			}
 			d.Settings[k] = v

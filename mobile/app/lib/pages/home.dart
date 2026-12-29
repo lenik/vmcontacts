@@ -7,6 +7,7 @@ import '../api.dart';
 import '../models.dart';
 import 'contact.dart';
 import 'editor.dart';
+import 'settings.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.initial});
@@ -28,10 +29,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Contact> get visible {
-    var list = snap.contacts.where((c) => !c.template).toList();
+    var list = snap.contacts.where((c) => groupId == 'tmpl' ? c.template : !c.template).toList();
     if (groupId == 'fav') {
       list = list.where((c) => c.favorite).toList();
-    } else if (groupId.isNotEmpty) {
+    } else if (groupId != 'tmpl' && groupId.isNotEmpty) {
       final ids = {groupId, ..._descendants(groupId)};
       list = list.where((c) => ids.contains(c.group)).toList();
     }
@@ -68,7 +69,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _probe() async {
     setState(() => probing = true);
     try {
-      await Core.instance.call('probe');
+      await Core.instance.call('refresh');
       await _reload();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -85,6 +86,15 @@ class _HomePageState extends State<HomePage> {
         title: const Text('vmcontacts'),
         actions: [
           IconButton(onPressed: probing ? null : _probe, icon: probing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh)),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () async {
+              final ok = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => SettingsPage(settings: snap.settings)),
+              );
+              if (ok == true) _reload();
+            },
+          ),
         ],
       ),
       drawer: _GroupDrawer(
@@ -117,11 +127,13 @@ class _HomePageState extends State<HomePage> {
                     itemBuilder: (ctx, i) {
                       final c = items[i];
                       return ListTile(
-                        leading: _StateDot(state: c.state),
-                        title: Text(c.name),
+                        leading: _ContactIcon(os: c.os, state: c.state),
+                        title: Text(c.name, style: TextStyle(
+                          color: c.state == 'stopped' ? Colors.grey : null,
+                        )),
                         subtitle: Text([
                           if (c.os.isNotEmpty) c.os,
-                          if (c.publicIP.isNotEmpty) c.publicIP,
+                          if (c.publicIPs.isNotEmpty) c.publicIPs,
                           if (c.region.isNotEmpty) c.region,
                           if (c.latency > 0) '${c.latency.round()} ms',
                         ].join(' · ')),
@@ -140,18 +152,31 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _StateDot extends StatelessWidget {
-  const _StateDot({required this.state});
-  final String state;
+class _ContactIcon extends StatelessWidget {
+  const _ContactIcon({required this.os, required this.state});
+  final String os, state;
   @override
   Widget build(BuildContext context) {
-    final color = switch (state) {
-      'online' => Colors.green,
-      'offline' => Colors.red,
-      'stopped' => Colors.orange,
-      _ => Colors.grey,
-    };
-    return CircleAvatar(radius: 6, backgroundColor: color);
+    Widget icon = CircleAvatar(
+      radius: 16,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Text((os.isEmpty ? '?' : os[0]).toUpperCase(), style: const TextStyle(fontSize: 12)),
+    );
+    if (state == 'stopped') {
+      icon = ColorFiltered(
+        colorFilter: const ColorFilter.matrix(<double>[
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0.2126, 0.7152, 0.0722, 0, 0,
+          0, 0, 0, 1, 0,
+        ]),
+        child: icon,
+      );
+    }
+    if (state == 'offline') {
+      icon = Opacity(opacity: 0.45, child: icon);
+    }
+    return icon;
   }
 }
 
@@ -173,6 +198,7 @@ class _GroupDrawer extends StatelessWidget {
     final tiles = <Widget>[
       ListTile(leading: const Icon(Icons.apps), title: const Text('All'), selected: selected == '', onTap: () => onSelect('')),
       ListTile(leading: const Icon(Icons.star_outline), title: const Text('Favorites'), selected: selected == 'fav', onTap: () => onSelect('fav')),
+      ListTile(leading: const Icon(Icons.copy_outlined), title: const Text('Templates'), selected: selected == 'tmpl', onTap: () => onSelect('tmpl')),
       const Divider(),
     ];
     void walk(String parent, int depth) {

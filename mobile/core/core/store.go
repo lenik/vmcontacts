@@ -44,6 +44,7 @@ func defaultSettings() Opts {
 		"view": "list", "theme": "", "language": "", "log_connections": true, "monitor": true,
 		"interval": 60.0, "timeout": 3.0, "geoip": true, "geoip_online": true, "alerts": true,
 		"default_user": "", "font_size": 13.0, "rdp_client": "", "vnc_client": "", "ssh_client": "",
+		"cloud_url": "", "cloud_key": "", "cloud_rev": 0.0, "cloud_hash": "", "cloud_insecure": true,
 	}
 }
 

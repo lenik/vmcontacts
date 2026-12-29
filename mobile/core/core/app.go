@@ -299,6 +299,10 @@ func (a *App) dispatch(op string, raw json.RawMessage) (any, error) {
 		var ids []string
 		arg(&ids)
 		return map[string]any{"changes": a.probe(ids)}, nil
+	case "refresh":
+		var ids []string
+		arg(&ids)
+		return map[string]any{"changes": a.refresh(ids)}, nil
 	case "alerts":
 		a.mu.Lock()
 		out := a.alerts
@@ -467,6 +471,8 @@ func (a *App) dispatch(op string, raw json.RawMessage) (any, error) {
 		}
 		k, err := a.addKey(in.Name, in.PEM, in.Passphrase)
 		return k, err
+	case "sync_cloud":
+		return a.syncCloud()
 	case "close_tunnel":
 		var id string
 		if err := arg(&id); err != nil {

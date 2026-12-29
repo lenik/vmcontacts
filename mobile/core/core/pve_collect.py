@@ -37,7 +37,7 @@ def agent_on(v):
     first = v.split(",")[0]
     return first in ("1", "enabled=1")
 
-res = [r for r in pvesh("/cluster/resources", "--type", "vm", timeout=30) or [] if not r.get("template")]
+res = pvesh("/cluster/resources", "--type", "vm", timeout=30) or []
 neigh = {}
 try:
     out = subprocess.run(["ip", "-4", "-j", "neigh"], capture_output=True, timeout=5).stdout

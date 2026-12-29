@@ -95,10 +95,42 @@ type awsInst struct {
 	Tags              []struct{ Key, Value string }
 	NetworkInterfaces []struct {
 		NetworkInterfaceId string
+		PrivateIpAddress   string
 		Association        struct{ PublicIp string }
 		PrivateIpAddresses []struct {
-			Association struct{ PublicIp string }
+			PrivateIpAddress string
+			Association      struct{ PublicIp string }
 		}
+	}
+}
+
+func uniqIPs(in []string) []string {
+	var out []string
+	for _, ip := range in {
+		ip = strings.TrimSpace(strings.Split(ip, "/")[0])
+		if ip != "" && !contains(out, ip) {
+			out = append(out, ip)
+		}
+	}
+	return out
+}
+
+func putIPs(meta map[string]string, pubs, privs []string) {
+	pubs, privs = uniqIPs(pubs), uniqIPs(privs)
+	if len(pubs) > 0 {
+		meta["public_ip"] = pubs[0]
+		if len(pubs) > 1 {
+			meta["public_ips"] = strings.Join(pubs, ",")
+		}
+	}
+	if len(privs) > 0 {
+		meta["private_ip"] = privs[0]
+		if len(privs) > 1 {
+			meta["private_ips"] = strings.Join(privs, ",")
+		}
+	}
+	if all := uniqIPs(append(append([]string{}, pubs...), privs...)); len(all) > 0 {
+		meta["ips"] = strings.Join(all, ",")
 	}
 }
 
@@ -208,8 +240,8 @@ func (p *aws) machines(region string) ([]*Machine, error) {
 		if err != nil {
 			return nil, err
 		}
-		var d awsDesc
-		if err := json.Unmarshal(b, &d); err != nil {
+		d, err := decodeAWSInstances(b)
+		if err != nil {
 			return nil, err
 		}
 		for _, r := range d.Reservations {
@@ -228,20 +260,17 @@ func (p *aws) machines(region string) ([]*Machine, error) {
 }
 
 func awsMachine(i awsInst, region string) *Machine {
-	ips := []string{}
-	if i.PublicIpAddress != "" {
-		ips = append(ips, i.PublicIpAddress)
-	}
+	ips := []string{i.PublicIpAddress}
+	privs := []string{i.PrivateIpAddress}
 	for _, n := range i.NetworkInterfaces {
-		if n.Association.PublicIp != "" && !contains(ips, n.Association.PublicIp) {
-			ips = append(ips, n.Association.PublicIp)
-		}
+		ips = append(ips, n.Association.PublicIp)
+		privs = append(privs, n.PrivateIpAddress)
 		for _, a := range n.PrivateIpAddresses {
-			if a.Association.PublicIp != "" && !contains(ips, a.Association.PublicIp) {
-				ips = append(ips, a.Association.PublicIp)
-			}
+			ips = append(ips, a.Association.PublicIp)
+			privs = append(privs, a.PrivateIpAddress)
 		}
 	}
+	ips, privs = uniqIPs(ips), uniqIPs(privs)
 	name := i.InstanceId
 	var tags []string
 	for _, t := range i.Tags {
@@ -265,11 +294,12 @@ func awsMachine(i awsInst, region string) *Machine {
 			nics = append(nics, n.NetworkInterfaceId)
 		}
 	}
-	return &Machine{ExternalID: i.InstanceId, Name: name, OS: guessOS(i.PlatformDetails, i.Platform),
-		State: normState(i.State.Name), Public: pub, Private: i.PrivateIpAddress, Salt: i.InstanceId, Tags: tags,
-		Metadata: map[string]string{"instance_id": i.InstanceId, "instance_type": i.InstanceType, "region": region,
-			"zone": i.Placement.AvailabilityZone, "image": i.ImageId, "vpc": i.VpcId, "private_ip": i.PrivateIpAddress,
-			"public_ip": first(ips), "public_ips": strings.Join(ips, ","), "nics": strings.Join(nics, ",")}}
+	meta := map[string]string{"instance_id": i.InstanceId, "instance_type": i.InstanceType, "region": region,
+		"zone": i.Placement.AvailabilityZone, "image": i.ImageId, "image_id": i.ImageId, "vpc": i.VpcId, "nics": strings.Join(nics, ",")}
+	putIPs(meta, ips, privs)
+	return &Machine{ExternalID: i.InstanceId, Name: name, OS: guessOS(i.PlatformDetails, i.Platform, i.ImageId),
+		State: normState(i.State.Name), Public: pub, Private: first(privs), Salt: i.InstanceId, Tags: tags,
+		Metadata: meta}
 }
 
 func (p *aws) discover() ([]*Machine, error) {
@@ -284,6 +314,7 @@ func (p *aws) discover() ([]*Machine, error) {
 		if err != nil {
 			return nil, err
 		}
+		p.fillImages(ms, r)
 		for _, m := range ms {
 			m.User = user
 		}
@@ -450,16 +481,16 @@ func aliIPs(m map[string]any, path ...string) []string {
 
 func aliMachine(i map[string]any, region string) *Machine {
 	id := jsStr(i, "InstanceId")
-	pub := first(aliIPs(i, "PublicIpAddress", "IpAddress"))
-	if pub == "" {
-		if eip, _ := i["EipAddress"].(map[string]any); eip != nil {
-			pub = jsStr(eip, "IpAddress")
+	pubs := aliIPs(i, "PublicIpAddress", "IpAddress")
+	if eip, _ := i["EipAddress"].(map[string]any); eip != nil {
+		if ip := jsStr(eip, "IpAddress"); ip != "" {
+			pubs = append(pubs, ip)
 		}
 	}
-	priv := first(aliIPs(i, "VpcAttributes", "PrivateIpAddress", "IpAddress"))
-	if priv == "" {
-		priv = first(aliIPs(i, "InnerIpAddress", "IpAddress"))
-	}
+	pubs = uniqIPs(pubs)
+	privs := uniqIPs(append(aliIPs(i, "VpcAttributes", "PrivateIpAddress", "IpAddress"),
+		aliIPs(i, "InnerIpAddress", "IpAddress")...))
+	pub, priv := first(pubs), first(privs)
 	var tags []string
 	for _, t := range mapsAt(i, "Tags", "Tag") {
 		k := jsStr(t, "TagKey")
@@ -467,12 +498,13 @@ func aliMachine(i map[string]any, region string) *Machine {
 			tags = append(tags, k+"="+jsStr(t, "TagValue"))
 		}
 	}
+	meta := map[string]string{"instance_id": id, "instance_type": jsStr(i, "InstanceType"),
+		"region": or(jsStr(i, "RegionId"), region), "zone": jsStr(i, "ZoneId"), "image": jsStr(i, "ImageId")}
+	putIPs(meta, pubs, privs)
 	return &Machine{ExternalID: id, Name: or(jsStr(i, "InstanceName"), id),
 		OS:    guessOS(jsStr(i, "OSType"), jsStr(i, "OSNameEn"), jsStr(i, "OSName")),
 		State: normState(jsStr(i, "Status")), Public: pub, Private: priv, Description: jsStr(i, "Description"),
-		Tags: tags, Salt: id, Metadata: map[string]string{"instance_id": id, "instance_type": jsStr(i, "InstanceType"),
-			"region": or(jsStr(i, "RegionId"), region), "zone": jsStr(i, "ZoneId"), "image": jsStr(i, "ImageId"),
-			"private_ip": priv, "public_ip": pub}}
+		Tags: tags, Salt: id, Metadata: meta}
 }
 
 func (p *aliyun) status() (map[string]string, error) { return statusOf(p.discover()) }
@@ -575,18 +607,19 @@ func gcpMachine(i map[string]any, project string) *Machine {
 	id := jsStr(i, "id")
 	name := or(jsStr(i, "name"), id)
 	zone := tailURL(jsStr(i, "zone"))
-	var ips []string
-	var private string
+	var ips, privs []string
 	for _, n := range asMaps(i["networkInterfaces"]) {
-		if private == "" {
-			private = jsStr(n, "networkIP")
-		}
+		privs = append(privs, jsStr(n, "networkIP"))
+		ips = append(ips, jsStr(n, "ipv6Address"))
 		for _, a := range asMaps(n["accessConfigs"]) {
-			if ip := jsStr(a, "natIP"); ip != "" {
-				ips = append(ips, ip)
-			}
+			ips = append(ips, jsStr(a, "natIP"))
+		}
+		for _, a := range asMaps(n["ipv6AccessConfigs"]) {
+			ips = append(ips, jsStr(a, "externalIpv6"))
 		}
 	}
+	ips, privs = uniqIPs(ips), uniqIPs(privs)
+	private := first(privs)
 	var licenses []string
 	for _, d := range asMaps(i["disks"]) {
 		for _, x := range asMaps(i["licenses"]) {
@@ -630,11 +663,11 @@ func gcpMachine(i map[string]any, project string) *Machine {
 	if i := strings.LastIndex(zone, "-"); i > 0 {
 		region = zone[:i]
 	}
+	meta := map[string]string{"instance_id": id, "instance_name": name, "instance_type": tailURL(jsStr(i, "machineType")),
+		"project": project, "region": region, "zone": zone, "image": first(licenses)}
+	putIPs(meta, ips, privs)
 	return &Machine{ExternalID: id, Name: name, OS: guessOS(licenses...), State: state, Public: first(ips),
-		Private: private, Description: jsStr(i, "description"), Tags: tags, Salt: id,
-		Metadata: map[string]string{"instance_id": id, "instance_name": name, "instance_type": tailURL(jsStr(i, "machineType")),
-			"project": project, "region": region, "zone": zone, "image": first(licenses), "private_ip": private,
-			"public_ip": first(ips), "public_ips": strings.Join(ips, ",")}}
+		Private: private, Description: jsStr(i, "description"), Tags: tags, Salt: id, Metadata: meta}
 }
 
 func tailURL(s string) string {
@@ -808,7 +841,7 @@ type osServer struct {
 }
 
 func osMachine(s osServer) *Machine {
-	var pub, priv string
+	var pubs, privs []string
 	for _, addrs := range s.Addresses {
 		for _, a := range addrs {
 			ip := netParse(a.Addr)
@@ -816,17 +849,19 @@ func osMachine(s osServer) *Machine {
 				continue
 			}
 			if ip.IsPrivate() {
-				if priv == "" {
-					priv = a.Addr
-				}
-			} else if pub == "" {
-				pub = a.Addr
+				privs = append(privs, a.Addr)
+			} else {
+				pubs = append(pubs, a.Addr)
 			}
 		}
 	}
+	pubs, privs = uniqIPs(pubs), uniqIPs(privs)
+	pub, priv := first(pubs), first(privs)
+	meta := map[string]string{"server_id": s.ID, "flavor": or(s.Flavor.OriginalName, s.Flavor.ID),
+		"image": or(s.Image.Name, s.Image.ID)}
+	putIPs(meta, pubs, privs)
 	return &Machine{ExternalID: s.ID, Name: or(s.Name, s.ID), OS: guessOS(s.Image.Name), State: normState(s.Status),
-		Public: pub, Private: priv, Metadata: map[string]string{"server_id": s.ID, "flavor": or(s.Flavor.OriginalName, s.Flavor.ID),
-			"image": or(s.Image.Name, s.Image.ID), "private_ip": priv, "public_ip": pub}}
+		Public: pub, Private: priv, Metadata: meta}
 }
 
 func osMachineCLI(r map[string]any) *Machine {

@@ -321,7 +321,22 @@ func guessOS(hints ...string) string {
 		return "macos"
 	case strings.Contains(t, "win"):
 		return "windows"
-	case strings.Contains(t, "bsd"):
+	}
+	for _, pair := range [][2]string{
+		{"debian", "debian"}, {"ubuntu", "ubuntu"}, {"centos", "centos"}, {"rocky", "rocky"},
+		{"alma", "alma"}, {"fedora", "fedora"}, {"alpine", "alpine"}, {"arch", "arch"},
+		{"opensuse", "opensuse"}, {"suse", "suse"}, {"rhel", "redhat"}, {"redhat", "redhat"},
+		{"amazon", "amazon"}, {"alinux", "alinux"}, {"anolis", "anolis"}, {"kylin", "kylin"},
+		{"openeuler", "openeuler"}, {"openwrt", "openwrt"}, {"freebsd", "freebsd"},
+		{"openbsd", "openbsd"}, {"netbsd", "netbsd"}, {"gentoo", "gentoo"}, {"nixos", "nixos"},
+		{"void", "void"}, {"kali", "kali"}, {"mint", "mint"}, {"bookworm", "debian"},
+		{"bullseye", "debian"}, {"trixie", "debian"}, {"buster", "debian"},
+	} {
+		if strings.Contains(t, pair[0]) {
+			return pair[1]
+		}
+	}
+	if strings.Contains(t, "bsd") {
 		return "bsd"
 	}
 	return "linux"
@@ -459,7 +474,8 @@ func toContact(acc *Account, m *Machine, s Opts) *Contact {
 		Options: optsOf(f["options"]), Route: f.Str("route"), Credential: f.Str("credential")}
 	c := &Contact{Name: f.Str("name"), Description: f.Str("description"), OS: f.Str("os"), Group: acc.Group,
 		Tags: strList(f["tags"]), Metadata: strMap(f["metadata"]), Endpoints: append([]Endpoint{e}, extras(m, s)...),
-		Provider: acc.ID, ExternalID: m.ExternalID, Template: m.Template, State: m.State, Synced: record(f)}
+		Provider: acc.ID, ExternalID: m.ExternalID, Template: m.Template, State: m.State, Synced: record(f),
+		PublicIP: or(m.Public, strMap(f["metadata"])["public_ip"])}
 	c.normalize()
 	return c
 }
@@ -558,7 +574,10 @@ func merge(c *Contact, acc *Account, m *Machine, s Opts) {
 	c.Tags = kept
 	f["removed_tags"] = gone
 	c.Synced = clone(record(f))
-	c.Stale, c.State = false, m.State
+	c.Stale, c.State, c.Template = false, m.State, m.Template
+	if ip := or(m.Public, c.Metadata["public_ip"]); ip != "" {
+		c.PublicIP = ip
+	}
 }
 
 type syncResult struct {

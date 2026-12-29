@@ -52,3 +52,26 @@ func TestOpenListenSnapshot(t *testing.T) {
 		t.Fatalf("term.html %d", resp.StatusCode)
 	}
 }
+
+func TestSharePublicIPs(t *testing.T) {
+	dir := t.TempDir()
+	a, err := Open(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	if _, err := a.Call("save_contact", `{"name":"kr1","public_ip":"3.37.84.51","metadata":{"public_ip":"3.37.84.51"},"endpoints":[{"protocol":"ssh","host":"kr1.4"}]}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Call("save_contact", `{"name":"ss-kr1","public_ip":"3.37.84.51","metadata":{"public_ip":"3.37.84.51","public_ips":"3.37.84.51,3.39.77.104"},"endpoints":[{"protocol":"ssh","host":"kr1"}]}`); err != nil {
+		t.Fatal(err)
+	}
+	a.sharePublicIPs()
+	snap, err := a.Call("snapshot", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(snap, "3.39.77.104") || strings.Count(snap, "3.39.77.104") < 2 {
+		t.Fatalf("shared public IPs missing: %s", snap)
+	}
+}

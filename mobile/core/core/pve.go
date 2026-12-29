@@ -211,16 +211,11 @@ func (p *proxmox) call(method, path string, out any) error {
 }
 
 func (p *proxmox) resources() ([]pveRes, error) {
-	var all, out []pveRes
+	var all []pveRes
 	if err := p.call("GET", "/cluster/resources?type=vm", &all); err != nil {
 		return nil, err
 	}
-	for _, r := range all {
-		if r.Template == 0 {
-			out = append(out, r)
-		}
-	}
-	return out, nil
+	return all, nil
 }
 
 func (p *proxmox) status() (map[string]string, error) {
@@ -419,7 +414,7 @@ func (p *proxmox) build(items []*pveItem, neigh map[string]string) ([]*Machine, 
 		tags := strings.FieldsFunc(or(r.Tags, cfg.Str("tags")), func(r rune) bool { return r == ';' || r == ',' })
 		m := &Machine{ExternalID: r.id(), Name: or(r.Name, itoa(r.VMID)), OS: osName, State: normState(r.Status),
 			Private: ip, User: or(p.opt("user"), cfg.Str("ciuser")), Description: strings.TrimSpace(cfg.Str("description")),
-			Tags: tags, Route: route, Salt: itoa(r.VMID),
+			Tags: tags, Route: route, Salt: itoa(r.VMID), Template: r.Template != 0,
 			Metadata: map[string]string{"vmid": itoa(r.VMID), "node": r.Node, "type": r.Type, "ostype": ostype,
 				"cpus": strconv.FormatFloat(r.MaxCPU, 'f', -1, 64), "memory_mb": itoa(int(r.MaxMem) >> 20),
 				"disk_gb": disk, "private_ip": ip, "mac": first(macs), "bridge": bridge}}

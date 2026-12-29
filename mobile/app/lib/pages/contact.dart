@@ -109,7 +109,7 @@ class _ContactPageState extends State<ContactPage> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           Chip(label: Text(c.state)),
           if (c.os.isNotEmpty) Chip(label: Text(c.os)),
-          if (c.publicIP.isNotEmpty) Chip(label: Text(c.publicIP)),
+          if (c.publicIPs.isNotEmpty) Chip(label: Text(c.publicIPs)),
           if (c.region.isNotEmpty) Chip(label: Text(c.region)),
           ...c.tags.map((t) => Chip(label: Text(t))),
         ]),

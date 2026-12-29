@@ -129,6 +129,18 @@ func (p *wireguard) discover() ([]*Machine, error) {
 		groups[key] = append(groups[key], wgPeer{name: name, ip: ip, netw: best.String()})
 	}
 	user := p.opt("user")
+	public := map[string][]string{}
+	for _, h := range hosts {
+		if isPublic(h[0]) {
+			key := h[1]
+			if i := strings.LastIndex(key, "."); i > 0 && isDigits(key[i+1:]) {
+				key = key[:i]
+			}
+			if !contains(public[key], h[0]) {
+				public[key] = append(public[key], h[0])
+			}
+		}
+	}
 	var out []*Machine
 	for name, items := range groups {
 		if skip[name] {
@@ -153,10 +165,17 @@ func (p *wireguard) discover() ([]*Machine, error) {
 				nets = append(nets, x.netw)
 			}
 		}
+		meta := map[string]string{"wireguard_ip": best.ip, "wireguard_aliases": strings.Join(aliases, ", "),
+			"wireguard_networks": strings.Join(nets, ", ")}
+		if pubs := public[name]; len(pubs) > 0 {
+			meta["public_ip"] = pubs[0]
+			if len(pubs) > 1 {
+				meta["public_ips"] = strings.Join(pubs, ",")
+			}
+		}
 		m := &Machine{ExternalID: name, Name: name, State: "offline", Private: best.ip, Hostname: best.name,
-			User: user, Protocol: "ssh", Tags: []string{"wireguard"},
-			Metadata: map[string]string{"wireguard_ip": best.ip, "wireguard_aliases": strings.Join(aliases, ", "),
-				"wireguard_networks": strings.Join(nets, ", ")}}
+			Public: meta["public_ip"], User: user, Protocol: "ssh", Tags: []string{"wireguard"},
+			Metadata: meta}
 		if len(live) > 0 {
 			m.State = "online"
 		}
